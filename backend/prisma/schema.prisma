@@ -1,0 +1,296 @@
+// Prisma schema for HireHub
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums (fixed lists of allowed values) ----------
+
+enum Role {
+  SEEKER
+  RECRUITER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  FREELANCE
+}
+
+enum ExperienceLevel {
+  ENTRY
+  JUNIOR
+  MID
+  SENIOR
+  LEAD
+}
+
+enum WorkMode {
+  ONSITE
+  REMOTE
+  HYBRID
+}
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  REMOVED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  INTERVIEW
+  SELECTED
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+enum NotificationType {
+  APPLICATION_RECEIVED
+  APPLICATION_STATUS
+  JOB_REMOVED
+  ACCOUNT
+  SYSTEM
+}
+
+// ---------- Users and profiles ----------
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role
+  status       AccountStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  seekerProfile    SeekerProfile?
+  recruiterProfile RecruiterProfile?
+  postedJobs       Job[]
+  applications     Application[]
+  savedJobs        SavedJob[]
+  notifications    Notification[]
+
+  @@index([role, status])
+}
+
+model SeekerProfile {
+  id              Int      @id @default(autoincrement())
+  userId          Int      @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline        String?
+  bio             String?
+  location        String?
+  phone           String?
+  photoUrl        String?
+  cvUrl           String?
+  cvFileName      String?
+  desiredJobType  JobType?
+  desiredLocation String?
+  expectedSalary  Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  education   Education[]
+  experiences Experience[]
+  skills      ProfileSkill[]
+}
+
+model Education {
+  id           Int           @id @default(autoincrement())
+  profileId    Int
+  profile      SeekerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  school       String
+  degree       String
+  fieldOfStudy String?
+  startYear    Int
+  endYear      Int?
+  description  String?
+
+  @@index([profileId])
+}
+
+model Experience {
+  id          Int           @id @default(autoincrement())
+  profileId   Int
+  profile     SeekerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title       String
+  company     String
+  location    String?
+  startDate   DateTime
+  endDate     DateTime?
+  isCurrent   Boolean       @default(false)
+  description String?
+
+  @@index([profileId])
+}
+
+// A skill such as "React". Shared by seeker profiles and jobs, which powers recommendations.
+model Skill {
+  id            Int            @id @default(autoincrement())
+  name          String         @unique
+  profileSkills ProfileSkill[]
+  jobSkills     JobSkill[]
+}
+
+model ProfileSkill {
+  profileId Int
+  profile   SeekerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  skillId   Int
+  skill     Skill         @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, skillId])
+  @@index([skillId])
+}
+
+// ---------- Companies and recruiters ----------
+
+model Company {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  description String?
+  logoUrl     String?
+  website     String?
+  location    String?
+  industry    String?
+  size        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  recruiters RecruiterProfile[]
+  jobs       Job[]
+}
+
+model RecruiterProfile {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId Int?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  jobTitle  String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
+}
+
+// ---------- Jobs ----------
+
+model JobCategory {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+  slug String @unique
+  jobs Job[]
+}
+
+model Job {
+  id               Int             @id @default(autoincrement())
+  title            String
+  description      String
+  requirements     String
+  responsibilities String
+  type             JobType
+  level            ExperienceLevel
+  workMode         WorkMode        @default(ONSITE)
+  location         String
+  // Salary is a whole number per month in salaryCurrency. Optional.
+  salaryMin        Int?
+  salaryMax        Int?
+  salaryCurrency   String          @default("ETB")
+  deadline         DateTime?
+  status           JobStatus       @default(DRAFT)
+  publishedAt      DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  companyId  Int
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  categoryId Int
+  category   JobCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  postedById Int
+  postedBy   User        @relation(fields: [postedById], references: [id], onDelete: Restrict)
+
+  skills       JobSkill[]
+  applications Application[]
+  savedBy      SavedJob[]
+
+  @@index([status, createdAt])
+  @@index([companyId])
+  @@index([categoryId])
+  @@index([postedById])
+}
+
+model JobSkill {
+  jobId   Int
+  job     Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skillId Int
+  skill   Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([jobId, skillId])
+  @@index([skillId])
+}
+
+// ---------- Applications, saved jobs, notifications ----------
+
+model Application {
+  id            Int               @id @default(autoincrement())
+  jobId         Int
+  job           Job               @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  seekerId      Int
+  seeker        User              @relation(fields: [seekerId], references: [id], onDelete: Restrict)
+  coverLetter   String?
+  status        ApplicationStatus @default(APPLIED)
+  recruiterNote String?
+  appliedAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  // One application per seeker per job. The DATABASE enforces this.
+  @@unique([jobId, seekerId])
+  @@index([seekerId])
+  @@index([jobId, status])
+}
+
+model SavedJob {
+  id       Int      @id @default(autoincrement())
+  seekerId Int
+  seeker   User     @relation(fields: [seekerId], references: [id], onDelete: Cascade)
+  jobId    Int
+  job      Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  savedAt  DateTime @default(now())
+
+  @@unique([seekerId, jobId])
+  @@index([jobId])
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  link      String?
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, read, createdAt])
+}
