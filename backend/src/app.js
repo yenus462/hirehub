@@ -2,6 +2,8 @@ const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
 const env = require("./config/env");
+const { apiLimiter } = require("./middleware/rateLimiters");
+const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 
@@ -21,9 +23,18 @@ app.get("/", (req, res) => {
   res.send("HireHub API is running");
 });
 
-// Used by us now, and by Docker and hosting health checks later
+// Health checks come before the rate limiter, so hosts and Docker can call them often
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "hirehub-api", time: new Date().toISOString() });
 });
+
+// Everything else under /api shares the general rate limit
+app.use("/api", apiLimiter);
+
+// Feature routes are added here in later tasks
+
+// These two must stay last
+app.use(notFound);
+app.use(errorHandler);
 
 module.exports = app;
