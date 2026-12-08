@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Our font is available as the Tailwind class "font-sans" */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
