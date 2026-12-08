@@ -1,0 +1,24 @@
+# Libraries downloaded by npm (rebuilt with "npm install")
+node_modules/
+
+# Secrets: real environment files are never committed
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+
+# Uploaded or generated files
+uploads/
+coverage/
+
+# Local tool files that may contain tokens
+.postman/
+postman/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+*.log
