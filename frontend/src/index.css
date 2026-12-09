@@ -1,6 +1,28 @@
 @import "tailwindcss";
 
-/* Our font is available as the Tailwind class "font-sans" */
+/* The whole design system lives here. Components use these names, e.g. bg-brand-600. */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe7ff;
+  --color-brand-200: #bcd2ff;
+  --color-brand-300: #8fb2ff;
+  --color-brand-400: #6190f5;
+  --color-brand-500: #3b6fe8;
+  --color-brand-600: #2a56cc;
+  --color-brand-700: #2244a6;
+  --color-brand-800: #1f3a85;
+  --color-brand-900: #1b3068;
+  --color-brand-950: #101c3d;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  }
 }
