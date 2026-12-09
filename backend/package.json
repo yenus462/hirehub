@@ -13,7 +13,8 @@
     "db:seed": "node prisma/seed.js",
     "db:studio": "prisma studio",
     "check:database": "node src/tests/checkDatabase.js",
-    "check:auth": "node src/tests/checkAuth.js"
+    "check:auth": "node src/tests/checkAuth.js",
+    "check:access": "node src/tests/checkAccess.js"
   },
   "keywords": [],
   "author": "",
