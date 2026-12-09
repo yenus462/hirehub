@@ -6,6 +6,7 @@ const prisma = require("./config/prisma");
 const { apiLimiter } = require("./middleware/rateLimiters");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 const authRoutes = require("./routes/authRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 const roleCheckRoutes = require("./routes/roleCheckRoutes");
 
 const app = express();
@@ -40,6 +41,7 @@ app.get("/api/health/db", async (req, res) => {
 app.use("/api", apiLimiter);
 
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Test routes for the role guards. Never available in production.
 if (!env.isProduction) {
