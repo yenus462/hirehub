@@ -12,4 +12,9 @@ async function login(req, res) {
   res.json(result);
 }
 
-module.exports = { register, login };
+// GET /api/auth/me  (after authenticate)
+async function me(req, res) {
+  res.json({ user: req.user });
+}
+
+module.exports = { register, login, me };
