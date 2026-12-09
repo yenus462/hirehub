@@ -3,7 +3,7 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 6
+Last updated after: Task 9
 
 ## A. Project structure
 
@@ -23,14 +23,14 @@ Backend (read by the server, never exposed to the browser):
 
 | Variable | Purpose | Notes for Docker |
 |---|---|---|
-| NODE_ENV | development or production | set to production in the image |
+| NODE_ENV | development or production | set to production in the image; this also removes the `/api/_check` test routes |
 | PORT | port the API listens on (default 5000) | publish this port |
 | CLIENT_URL | the one frontend address allowed by CORS | must equal the public frontend address |
 | DATABASE_URL | PostgreSQL connection string | host will be the database service name, not 127.0.0.1 |
-| JWT_SECRET | token signing, 32+ random characters | secret, supplied at run time |
+| JWT_SECRET | token signing, 32+ random characters | REQUIRED: the server will not start without it. Secret, supplied at run time |
 | JWT_EXPIRES_IN | token lifetime, for example 7d | |
 | ADMIN_PASSWORD | used only by the seed script | secret |
-| API_RATE_LIMIT, AUTH_RATE_LIMIT | optional limits | leave unset in production |
+| API_RATE_LIMIT, AUTH_RATE_LIMIT | optional limits | leave unset in production (defaults 300 and 10) |
 | CLOUDINARY_* | file storage credentials | added in Task 13 |
 
 Frontend (public by design, baked into the build by Vite):
@@ -62,6 +62,7 @@ Frontend (public by design, baked into the build by Vite):
   browser runs outside Docker).
 - The backend allows only `CLIENT_URL` through CORS.
 - The backend reaches PostgreSQL by the service name through the Compose network.
+- Authentication is stateless (JWT), so several backend containers can share one database.
 - No `localhost` address is hardcoded in source code, only in example environment files.
 
 ## F. Commands
@@ -75,7 +76,7 @@ Frontend (public by design, baked into the build by Vite):
 | Generate Prisma client | `npx prisma generate` | backend |
 | Apply migrations (production) | `npm run db:deploy` | backend |
 | Seed | `npm run db:seed` | backend |
-| Checks | `npm run check:foundation`, `npm run check:database` | backend |
+| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account` | backend |
 
 ## G. Docker preparation checklist
 
@@ -86,6 +87,8 @@ Frontend (public by design, baked into the build by Vite):
 - [x] Graceful shutdown on SIGTERM, and the database connection is closed
 - [x] `.env.example` files committed, real `.env` files ignored
 - [x] Database host comes only from DATABASE_URL
+- [x] Stateless authentication (no server-side sessions)
+- [x] Development-only routes switch off when NODE_ENV is production
 - [ ] Production start without dev tools (Stage 8)
 - [ ] `.dockerignore` files (Stage 8)
 - [ ] Non-root container users (Stage 8)
