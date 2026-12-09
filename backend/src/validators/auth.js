@@ -23,4 +23,17 @@ const loginBody = z.object({
   password: z.string().min(1, "Password is required.").max(72, "Password is too long."),
 });
 
-module.exports = { registerBody, loginBody, passwordRule: password, nameRule: name };
+// Only the name can be changed here. Email and role are never taken from the request.
+const updateMeBody = z.object({ name });
+
+const changePasswordBody = z.object({
+  currentPassword: z.string().min(1, "Current password is required.").max(72, "Password is too long."),
+  newPassword: password,
+});
+
+// Used by the admin to suspend or reactivate an account
+const accountStatusBody = z.object({
+  status: z.enum(["ACTIVE", "SUSPENDED"], { message: "Status must be ACTIVE or SUSPENDED." }),
+});
+
+module.exports = { registerBody, loginBody, updateMeBody, changePasswordBody, accountStatusBody };
