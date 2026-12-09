@@ -5,6 +5,7 @@ const env = require("./config/env");
 const prisma = require("./config/prisma");
 const { apiLimiter } = require("./middleware/rateLimiters");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
@@ -24,8 +25,7 @@ app.get("/", (req, res) => {
   res.send("HireHub API is running");
 });
 
-// Health checks come before the rate limiter, so hosts and Docker can call them often.
-// /api/health does not touch the database. /api/health/db proves the database works.
+// Health checks come before the rate limiter, so hosts and Docker can call them often
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "hirehub-api", time: new Date().toISOString() });
 });
@@ -37,6 +37,8 @@ app.get("/api/health/db", async (req, res) => {
 
 // Everything else under /api shares the general rate limit
 app.use("/api", apiLimiter);
+
+app.use("/api/auth", authRoutes);
 
 // Feature routes are added here in later tasks
 
