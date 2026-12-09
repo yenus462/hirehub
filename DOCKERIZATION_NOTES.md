@@ -3,69 +3,89 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 1
+Last updated after: Task 6
 
 ## A. Project structure
 
-See PROJECT_STATUS.md. Services: `backend/` (Express API) and `frontend/` (React and Vite).
+See PROJECT_STATUS.md. Two services: `backend/` (Express API) and `frontend/` (React and Vite).
+A third container, PostgreSQL, comes from an official image.
 
 ## B. Versions
 
-To be recorded from real command output (Tasks 2 and 3). Do not guess.
-
-| Item | Version |
-|---|---|
-| Node.js | to be recorded |
-| npm | to be recorded |
-| React, Vite, Tailwind | to be recorded |
-| Express | to be recorded |
-| Prisma | 6.x, exact version to be recorded |
-| PostgreSQL | to be decided (local and container) |
+Real versions are generated, not typed: run `node scripts/recordVersions.js` and read
+`docs/VERSIONS.md` (Node.js, npm, psql, and every package installed in backend and frontend).
+Use those exact versions when choosing Docker base images. PostgreSQL in the container should match
+the major version of the local psql reported there.
 
 ## C. Environment variables
 
-Backend (read by the server, never exposed to the browser). Planned:
+Backend (read by the server, never exposed to the browser):
 
-| Variable | Purpose | Introduced |
+| Variable | Purpose | Notes for Docker |
 |---|---|---|
-| NODE_ENV | development or production | Task 2 |
-| PORT | port the API listens on | Task 2 |
-| CLIENT_URL | the one frontend address allowed by CORS | Task 2 |
-| DATABASE_URL | PostgreSQL connection string | Task 5 |
-| JWT_SECRET, JWT_EXPIRES_IN | token signing | Task 7 |
-| CLOUDINARY_* | file storage credentials | Task 13 |
+| NODE_ENV | development or production | set to production in the image |
+| PORT | port the API listens on (default 5000) | publish this port |
+| CLIENT_URL | the one frontend address allowed by CORS | must equal the public frontend address |
+| DATABASE_URL | PostgreSQL connection string | host will be the database service name, not 127.0.0.1 |
+| JWT_SECRET | token signing, 32+ random characters | secret, supplied at run time |
+| JWT_EXPIRES_IN | token lifetime, for example 7d | |
+| ADMIN_PASSWORD | used only by the seed script | secret |
+| API_RATE_LIMIT, AUTH_RATE_LIMIT | optional limits | leave unset in production |
+| CLOUDINARY_* | file storage credentials | added in Task 13 |
 
 Frontend (public by design, baked into the build by Vite):
 
-| Variable | Purpose | Introduced |
+| Variable | Purpose | Notes for Docker |
 |---|---|---|
-| VITE_API_URL | address of the backend API | Task 2 |
+| VITE_API_URL | address of the backend API | a build argument, because Vite reads it at build time |
 
 ## D. Database
 
-To be completed in Task 5 (database name, schema, migrations, seed, persistence volume).
+- Database name: `hirehub`. PostgreSQL with Prisma 6.
+- Schema: `backend/prisma/schema.prisma` (14 tables). Migrations: `backend/prisma/migrations`.
+- Local development: `npm run db:migrate`. Containers and servers: `npm run db:deploy`
+  (applies existing migrations only).
+- Seed: `npm run db:seed` (safe to run twice; needs ADMIN_PASSWORD).
+- Persistence: the database container needs a named volume on PostgreSQL's data folder.
+- Connection needs: DATABASE_URL reachable from the backend container, and the database healthy
+  before the backend starts (health check with `pg_isready`).
 
 ## E. Communication
 
-| Part | Port (development) |
-|---|---|
-| Frontend (Vite dev server) | 5173 |
-| Backend | 5000 |
-| PostgreSQL | to be decided |
+| Part | Port (development) | Notes |
+|---|---|---|
+| Frontend (Vite dev server) | 5173 | `host: true` is set so a container can expose it |
+| Backend | 5000 | from PORT |
+| PostgreSQL | 5432 | publish on another host port (for example 5433) if the host already runs PostgreSQL |
 
-- The frontend calls the backend at the address in `VITE_API_URL`.
-- The backend allows only the address in `CLIENT_URL` (CORS).
+- The browser calls the backend at the address in `VITE_API_URL` (a public address, since the
+  browser runs outside Docker).
+- The backend allows only `CLIENT_URL` through CORS.
+- The backend reaches PostgreSQL by the service name through the Compose network.
 - No `localhost` address is hardcoded in source code, only in example environment files.
 
 ## F. Commands
 
-To be completed as each part is built (install, dev, build, start, Prisma migrate and seed).
+| Purpose | Command | Folder |
+|---|---|---|
+| Install | `npm install` | backend and frontend |
+| Backend dev / start | `npm run dev` / `npm start` | backend |
+| Frontend dev | `npm run dev` | frontend |
+| Frontend production build | `npm run build` (output in `dist`) | frontend |
+| Generate Prisma client | `npx prisma generate` | backend |
+| Apply migrations (production) | `npm run db:deploy` | backend |
+| Seed | `npm run db:seed` | backend |
+| Checks | `npm run check:foundation`, `npm run check:database` | backend |
 
 ## G. Docker preparation checklist
 
-- [ ] Backend reads PORT from the environment (Task 2)
-- [ ] Frontend reads VITE_API_URL from the environment (Task 2)
-- [ ] Vite dev server listens on all addresses (Task 2)
-- [ ] Health endpoint for container health checks (Task 2)
-- [ ] Graceful shutdown on SIGTERM (Task 2)
-- [ ] `.env.example` files committed, real `.env` files ignored (Tasks 2 and 3)
+- [x] Backend reads PORT and CLIENT_URL from the environment
+- [x] Frontend reads VITE_API_URL from the environment
+- [x] Vite dev server listens on all addresses
+- [x] Health endpoints for container health checks (`/api/health`, `/api/health/db`)
+- [x] Graceful shutdown on SIGTERM, and the database connection is closed
+- [x] `.env.example` files committed, real `.env` files ignored
+- [x] Database host comes only from DATABASE_URL
+- [ ] Production start without dev tools (Stage 8)
+- [ ] `.dockerignore` files (Stage 8)
+- [ ] Non-root container users (Stage 8)
