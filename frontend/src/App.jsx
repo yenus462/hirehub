@@ -1,11 +1,14 @@
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
+import AuthLayout from "./layouts/AuthLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import GuestRoute from "./components/GuestRoute";
 import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
 import DashboardPlaceholder from "./pages/DashboardPlaceholder";
 import DesignPreview from "./pages/DesignPreview";
-import DevAuth from "./pages/DevAuth";
 
 const SEEKER = ["SEEKER"];
 const RECRUITER = ["RECRUITER"];
@@ -14,12 +17,19 @@ const ADMIN = ["ADMIN"];
 function App() {
   return (
     <Routes>
+      {/* Login and register: logged-out visitors only, in the split-screen layout */}
+      <Route element={<GuestRoute />}>
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+      </Route>
+
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
 
-        {/* Development-only pages. They do not exist in a production build. */}
+        {/* Development-only page. It does not exist in a production build. */}
         {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
-        {import.meta.env.DEV && <Route path="/dev/auth" element={<DevAuth />} />}
 
         <Route element={<ProtectedRoute roles={SEEKER} />}>
           <Route path="/seeker" element={<DashboardPlaceholder title="Job seeker dashboard" />} />
