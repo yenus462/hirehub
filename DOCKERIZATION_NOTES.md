@@ -3,7 +3,7 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 9
+Last updated after: Task 12
 
 ## A. Project structure
 
@@ -78,7 +78,17 @@ Frontend (public by design, baked into the build by Vite):
 | Seed | `npm run db:seed` | backend |
 | API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account` | backend |
 
-## G. Docker preparation checklist
+## G. Frontend container notes
+
+- The production frontend is static files from `npm run build` (folder `dist`). Tailwind is
+  compiled at build time, so the final image needs only Nginx, not Node.
+- It is a single-page app: Nginx must send every unknown path to `index.html`
+  (`try_files $uri /index.html`), or refreshing `/seeker` would give a 404.
+- `VITE_API_URL` is read at build time: pass it as a Docker build argument.
+- Pages guarded by `import.meta.env.DEV` (for example `/design`) disappear from the production build.
+- Login state lives in the browser (localStorage), so the frontend container keeps no state.
+
+## H. Docker preparation checklist
 
 - [x] Backend reads PORT and CLIENT_URL from the environment
 - [x] Frontend reads VITE_API_URL from the environment
@@ -89,6 +99,8 @@ Frontend (public by design, baked into the build by Vite):
 - [x] Database host comes only from DATABASE_URL
 - [x] Stateless authentication (no server-side sessions)
 - [x] Development-only routes switch off when NODE_ENV is production
+- [x] Frontend is a static build with no runtime server needs
 - [ ] Production start without dev tools (Stage 8)
 - [ ] `.dockerignore` files (Stage 8)
 - [ ] Non-root container users (Stage 8)
+- [ ] Nginx single-page-app fallback (Stage 8)

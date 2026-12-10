@@ -1,6 +1,6 @@
 # HireHub project status
 
-Last updated after: Task 9
+Last updated after: Task 12
 
 ## Progress
 
@@ -8,12 +8,13 @@ Last updated after: Task 9
 |---|---|---|---|
 | 1 Foundation | 1 Setup | T1 Structure, T2 Environment, T3 Git | Done |
 | 1 Foundation | 2 Backend core | T4 Errors and validation, T5 Database, T6 Seed and versions | Done |
-| 2 Auth and frontend base | 3 Auth API | T7 Register and login | Done |
-| 2 Auth and frontend base | 3 Auth API | T8 Authenticate and role middleware | Done |
-| 2 Auth and frontend base | 3 Auth API | T9 Profile, password change, account status | Done |
-| 2 Auth and frontend base | 4 Frontend base | T10 Tailwind design system and layouts | Next |
-| 2 Auth and frontend base | 4 Frontend base | T11 API layer, auth context, protected routes | Next |
-| 2 Auth and frontend base | 4 Frontend base | T12 Login and register pages | Next |
+| 2 Auth and frontend base | 3 Auth API | T7 Register and login, T8 Authenticate and roles, T9 Profile and account status | Done |
+| 2 Auth and frontend base | 4 Frontend base | T10 Tailwind design system and layouts | Done |
+| 2 Auth and frontend base | 4 Frontend base | T11 API layer, auth context, protected routes | Done |
+| 2 Auth and frontend base | 4 Frontend base | T12 Login and register pages | Done |
+| 3 Companies and jobs | 5 API | T13 File upload service (Cloudinary) | Next |
+| 3 Companies and jobs | 5 API | T14 Company and recruiter profile | Next |
+| 3 Companies and jobs | 5 API | T15 Job CRUD for recruiters | Next |
 
 ## Current folder structure
 
@@ -32,27 +33,40 @@ Last updated after: Task 9
           tests/ helpers.js  checkFoundation.js  checkDatabase.js  checkAuth.js  checkAccess.js  checkAccount.js
           app.js  server.js
         .env.example  package.json
-      frontend/ (React, Vite, Tailwind; health check page only)
+      frontend/
+        src/
+          components/ Alert Badge Button ButtonLink EmptyState Footer GuestRoute Input Logo Navbar PageLoader ProtectedRoute Spinner
+          layouts/ MainLayout.jsx  AuthLayout.jsx
+          pages/ Home Login Register NotFound DashboardPlaceholder DesignPreview (development only)
+          context/ authContext.js  AuthProvider.jsx
+          hooks/ useAuth.js  usePageTitle.js
+          services/ api.js  auth.js
+          schemas/ auth.js
+          utils/ cx.js  buttonClasses.js  tokenStorage.js  roles.js  errors.js
+          App.jsx  main.jsx  index.css
+        vite.config.js  index.html  .env.example  package.json
       docs/ GIT_WORKFLOW.md  VERSIONS.md
       scripts/ recordVersions.js
       .gitignore  README.md  PROJECT_STATUS.md  DOCKERIZATION_NOTES.md
 
 ## Architectural decisions
 
-- Layers: routes, then validation (Zod), then controllers, then services, then Prisma.
+- Backend layers: routes, then validation (Zod), then controllers, then services, then Prisma.
 - Every error answers in one shape: `{ "error": { "message", "details?" } }`.
 - Authentication is a stateless JWT (HS256 only). The role in the token is never trusted:
-  `authenticate` loads the user from the database on every request, so suspension, deletion and
-  role changes apply immediately.
+  `authenticate` loads the user from the database on every request.
 - Self-registration allows SEEKER and RECRUITER only. The admin exists only through the seed script.
-- Admins cannot suspend themselves or other admins.
-- Suspended accounts cannot log in, and their existing tokens stop working.
-- Duplicate applications and saved jobs are blocked by database unique rules.
-- `/api/_check/*` routes exist only when NODE_ENV is not production.
+- Frontend: React, Vite, Tailwind CSS v4. The design tokens (brand colours) live in one `@theme` block.
+- Reusable components only. No page repeats long class lists.
+- The login token is stored in localStorage. The session is restored from `GET /api/auth/me`.
+- `ProtectedRoute` and `GuestRoute` only guide the user. The backend enforces access.
+- Login and register use React Hook Form with Zod. Server field errors are attached to the right input.
+- Pages under `import.meta.env.DEV` (design preview) do not exist in a production build.
+- Role homes: SEEKER `/seeker`, RECRUITER `/recruiter`, ADMIN `/admin`.
 
 ## Database
 
-PostgreSQL database `hirehub`, 14 tables (see schema.prisma). Migration `init` applied.
+PostgreSQL database `hirehub`, 14 tables. Migration `init` applied.
 Seed: 3 users, 11 categories, 30 skills, 1 company, 5 jobs.
 
 ## Demo accounts (local only)
@@ -72,25 +86,22 @@ JWT_EXPIRES_IN, ADMIN_PASSWORD, API_RATE_LIMIT, AUTH_RATE_LIMIT. Frontend: VITE_
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/` | public | text check |
-| GET | `/api/health` | public | health check (no database) |
-| GET | `/api/health/db` | public | database connection check |
-| POST | `/api/auth/register` | public, rate limited | create a SEEKER or RECRUITER account |
-| POST | `/api/auth/login` | public, rate limited | log in, returns a token |
-| GET | `/api/auth/me` | any logged-in user | current user |
-| PATCH | `/api/auth/me` | any logged-in user | change name |
-| POST | `/api/auth/change-password` | any logged-in user | change password |
-| PATCH | `/api/admin/users/:id/status` | ADMIN | suspend or reactivate an account |
+| GET | `/api/health`, `/api/health/db` | public | health checks |
+| POST | `/api/auth/register`, `/api/auth/login` | public, rate limited | create account, log in |
+| GET, PATCH | `/api/auth/me` | logged in | current user, change name |
+| POST | `/api/auth/change-password` | logged in | change password |
+| PATCH | `/api/admin/users/:id/status` | ADMIN | suspend or reactivate |
 
-## npm scripts (backend)
+## npm scripts
 
-start, dev, db:migrate, db:deploy, db:seed, db:studio, check:foundation, check:database,
-check:auth, check:access, check:account
+Backend: start, dev, db:migrate, db:deploy, db:seed, db:studio, check:foundation, check:database,
+check:auth, check:access, check:account. Frontend: dev, build, lint, preview.
 
 ## Known limits
 
 - An old token keeps working after a password change until it expires (7 days).
   A token version column could close this in the security review (Task 41).
+- The token lives in localStorage, so a script injected into the page could read it.
 
 ## Outstanding issues
 
@@ -98,5 +109,4 @@ None.
 
 ## Next three tasks
 
-T10 Tailwind design system and layouts, T11 API layer, auth context and protected routes,
-T12 Login and register pages.
+T13 File upload service (Cloudinary), T14 Company and recruiter profile, T15 Job CRUD for recruiters.
