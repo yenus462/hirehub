@@ -4,6 +4,7 @@ import AuthLayout from "./layouts/AuthLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
 import Home from "./pages/Home";
+import Jobs from "./pages/Jobs";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -27,6 +28,7 @@ function App() {
 
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/jobs" element={<Jobs />} />
 
         {/* Development-only page. It does not exist in a production build. */}
         {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
