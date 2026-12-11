@@ -7,6 +7,8 @@ const { apiLimiter } = require("./middleware/rateLimiters");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const recruiterRoutes = require("./routes/recruiterRoutes");
+const companyRoutes = require("./routes/companyRoutes");
 const roleCheckRoutes = require("./routes/roleCheckRoutes");
 const uploadCheckRoutes = require("./routes/uploadCheckRoutes");
 
@@ -21,7 +23,11 @@ app.use(helmet());
 // Only our frontend may call this API from a browser
 app.use(cors({ origin: env.clientUrl }));
 
-// Read JSON bodies, but refuse very large ones
+// Recruiter pages send longer text (job descriptions), so they get a larger JSON limit.
+// This MUST come before the general parser: once a body has been read, the next parser skips it.
+app.use("/api/recruiter", express.json({ limit: "64kb" }));
+
+// Everything else: small JSON bodies only
 app.use(express.json({ limit: "10kb" }));
 
 app.get("/", (req, res) => {
@@ -43,6 +49,8 @@ app.use("/api", apiLimiter);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/recruiter", recruiterRoutes);
+app.use("/api/companies", companyRoutes);
 
 // Test routes. Never available in production.
 if (!env.isProduction) {
