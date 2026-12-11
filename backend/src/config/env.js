@@ -12,6 +12,14 @@ if (jwtSecret.length < 32) {
   );
 }
 
+// File storage is optional at startup. Without it, uploads answer 503.
+const cloudinary = {
+  cloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
+  apiKey: process.env.CLOUDINARY_API_KEY || "",
+  apiSecret: process.env.CLOUDINARY_API_SECRET || "",
+};
+cloudinary.configured = Boolean(cloudinary.cloudName && cloudinary.apiKey && cloudinary.apiSecret);
+
 const env = {
   nodeEnv,
   isProduction: nodeEnv === "production",
@@ -20,6 +28,7 @@ const env = {
   clientUrl: (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, ""),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
+  cloudinary,
   // Requests allowed per 15 minutes per visitor. Production keeps the defaults.
   apiRateLimit: Number(process.env.API_RATE_LIMIT) || 300,
   authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 10,

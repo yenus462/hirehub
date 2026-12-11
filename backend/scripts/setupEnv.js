@@ -46,6 +46,26 @@ async function main() {
   if (!keys.has("API_RATE_LIMIT")) additions.push('API_RATE_LIMIT="5000"');
   if (!keys.has("AUTH_RATE_LIMIT")) additions.push('AUTH_RATE_LIMIT="100"');
 
+  // Cloudinary (file storage). Optional: answer n to skip.
+  const cloudKeys = ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"];
+  if (cloudKeys.some((key) => !keys.has(key))) {
+    const answer = (await ask("Add Cloudinary file-storage settings now? (y/n): ")).trim().toLowerCase();
+    if (answer === "y") {
+      const values = {
+        CLOUDINARY_CLOUD_NAME: (await ask("Cloudinary cloud name: ")).trim(),
+        CLOUDINARY_API_KEY: (await ask("Cloudinary API key: ")).trim(),
+        CLOUDINARY_API_SECRET: (await ask("Cloudinary API secret: ")).trim(),
+      };
+      if (Object.values(values).every(Boolean)) {
+        for (const key of cloudKeys) {
+          if (!keys.has(key)) additions.push(key + '="' + values[key] + '"');
+        }
+      } else {
+        console.log("Cloudinary skipped: all three values are required.");
+      }
+    }
+  }
+
   rl.close();
 
   if (additions.length === 0) {
