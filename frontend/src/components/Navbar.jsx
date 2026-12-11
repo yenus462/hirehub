@@ -55,6 +55,9 @@ function Navbar() {
           <NavLink to="/" end className={linkClass} onClick={closeMenu}>
             Home
           </NavLink>
+          <NavLink to="/jobs" className={linkClass} onClick={closeMenu}>
+            Jobs
+          </NavLink>
 
           {user && (
             <NavLink to={homeFor(user.role)} className={linkClass} onClick={closeMenu}>
