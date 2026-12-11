@@ -3,19 +3,19 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 12
+Last updated after: Task 15
 
 ## A. Project structure
 
 See PROJECT_STATUS.md. Two services: `backend/` (Express API) and `frontend/` (React and Vite).
-A third container, PostgreSQL, comes from an official image.
+A third container, PostgreSQL, comes from an official image. Files live on Cloudinary, so no storage
+container or upload volume is needed.
 
 ## B. Versions
 
 Real versions are generated, not typed: run `node scripts/recordVersions.js` and read
-`docs/VERSIONS.md` (Node.js, npm, psql, and every package installed in backend and frontend).
-Use those exact versions when choosing Docker base images. PostgreSQL in the container should match
-the major version of the local psql reported there.
+`docs/VERSIONS.md`. Use those exact versions when choosing Docker base images. PostgreSQL in the
+container should match the major version of the local psql reported there.
 
 ## C. Environment variables
 
@@ -30,8 +30,8 @@ Backend (read by the server, never exposed to the browser):
 | JWT_SECRET | token signing, 32+ random characters | REQUIRED: the server will not start without it. Secret, supplied at run time |
 | JWT_EXPIRES_IN | token lifetime, for example 7d | |
 | ADMIN_PASSWORD | used only by the seed script | secret |
+| CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET | file storage | optional: without them uploads answer 503. API key and secret are secrets |
 | API_RATE_LIMIT, AUTH_RATE_LIMIT | optional limits | leave unset in production (defaults 300 and 10) |
-| CLOUDINARY_* | file storage credentials | added in Task 13 |
 
 Frontend (public by design, baked into the build by Vite):
 
@@ -45,7 +45,8 @@ Frontend (public by design, baked into the build by Vite):
 - Schema: `backend/prisma/schema.prisma` (14 tables). Migrations: `backend/prisma/migrations`.
 - Local development: `npm run db:migrate`. Containers and servers: `npm run db:deploy`
   (applies existing migrations only).
-- Seed: `npm run db:seed` (safe to run twice; needs ADMIN_PASSWORD).
+- Seed: `npm run db:seed` (safe to run twice; needs ADMIN_PASSWORD). It creates the job categories and
+  skills the job form needs, so a brand-new containerized database MUST be seeded.
 - Persistence: the database container needs a named volume on PostgreSQL's data folder.
 - Connection needs: DATABASE_URL reachable from the backend container, and the database healthy
   before the backend starts (health check with `pg_isready`).
@@ -62,6 +63,7 @@ Frontend (public by design, baked into the build by Vite):
   browser runs outside Docker).
 - The backend allows only `CLIENT_URL` through CORS.
 - The backend reaches PostgreSQL by the service name through the Compose network.
+- The backend reaches Cloudinary over the internet, so the container needs outbound HTTPS.
 - Authentication is stateless (JWT), so several backend containers can share one database.
 - No `localhost` address is hardcoded in source code, only in example environment files.
 
@@ -76,9 +78,17 @@ Frontend (public by design, baked into the build by Vite):
 | Generate Prisma client | `npx prisma generate` | backend |
 | Apply migrations (production) | `npm run db:deploy` | backend |
 | Seed | `npm run db:seed` | backend |
-| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account` | backend |
+| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs` | backend |
 
-## G. Frontend container notes
+## G. Backend container notes
+
+- Uploads stay in memory and go straight to Cloudinary, so the container disk is never written to.
+- Request size limits live in the app: 10 KB JSON (64 KB for `/api/recruiter`), 2 MB images, 5 MB PDFs.
+- If Nginx or another proxy ever sits in front of the API, set `client_max_body_size` to at least 6 MB.
+  Its default of 1 MB would block logo and CV uploads.
+- The Prisma client must be generated during the image build (`npx prisma generate`).
+
+## H. Frontend container notes
 
 - The production frontend is static files from `npm run build` (folder `dist`). Tailwind is
   compiled at build time, so the final image needs only Nginx, not Node.
@@ -88,7 +98,7 @@ Frontend (public by design, baked into the build by Vite):
 - Pages guarded by `import.meta.env.DEV` (for example `/design`) disappear from the production build.
 - Login state lives in the browser (localStorage), so the frontend container keeps no state.
 
-## H. Docker preparation checklist
+## I. Docker preparation checklist
 
 - [x] Backend reads PORT and CLIENT_URL from the environment
 - [x] Frontend reads VITE_API_URL from the environment
@@ -99,6 +109,7 @@ Frontend (public by design, baked into the build by Vite):
 - [x] Database host comes only from DATABASE_URL
 - [x] Stateless authentication (no server-side sessions)
 - [x] Development-only routes switch off when NODE_ENV is production
+- [x] Files never touch the container disk
 - [x] Frontend is a static build with no runtime server needs
 - [ ] Production start without dev tools (Stage 8)
 - [ ] `.dockerignore` files (Stage 8)
