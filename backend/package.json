@@ -16,7 +16,8 @@
     "check:auth": "node src/tests/checkAuth.js",
     "check:access": "node src/tests/checkAccess.js",
     "check:account": "node src/tests/checkAccount.js",
-    "check:uploads": "node src/tests/checkUploads.js"
+    "check:uploads": "node src/tests/checkUploads.js",
+    "check:company": "node src/tests/checkCompany.js"
   },
   "keywords": [],
   "author": "",
