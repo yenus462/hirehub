@@ -8,6 +8,7 @@ const { notFound, errorHandler } = require("./middleware/errorHandler");
 const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const roleCheckRoutes = require("./routes/roleCheckRoutes");
+const uploadCheckRoutes = require("./routes/uploadCheckRoutes");
 
 const app = express();
 
@@ -43,8 +44,9 @@ app.use("/api", apiLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Test routes for the role guards. Never available in production.
+// Test routes. Never available in production.
 if (!env.isProduction) {
+  app.use("/api/_check/upload", uploadCheckRoutes);
   app.use("/api/_check", roleCheckRoutes);
 }
 
