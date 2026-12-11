@@ -19,7 +19,8 @@
     "check:uploads": "node src/tests/checkUploads.js",
     "check:company": "node src/tests/checkCompany.js",
     "check:jobs": "node src/tests/checkJobs.js",
-    "check:jobsearch": "node src/tests/checkJobSearch.js"
+    "check:jobsearch": "node src/tests/checkJobSearch.js",
+    "check:savedjobs": "node src/tests/checkSavedJobs.js"
   },
   "keywords": [],
   "author": "",
