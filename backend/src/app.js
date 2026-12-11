@@ -10,6 +10,7 @@ const adminRoutes = require("./routes/adminRoutes");
 const recruiterRoutes = require("./routes/recruiterRoutes");
 const companyRoutes = require("./routes/companyRoutes");
 const jobRoutes = require("./routes/jobRoutes");
+const savedJobRoutes = require("./routes/savedJobRoutes");
 const referenceRoutes = require("./routes/referenceRoutes");
 const roleCheckRoutes = require("./routes/roleCheckRoutes");
 const uploadCheckRoutes = require("./routes/uploadCheckRoutes");
@@ -54,6 +55,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/recruiter", recruiterRoutes);
 app.use("/api/companies", companyRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/saved-jobs", savedJobRoutes);
 app.use("/api", referenceRoutes);
 
 // Test routes. Never available in production.
