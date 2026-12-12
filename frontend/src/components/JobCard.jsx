@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import Badge from "./Badge";
 import CompanyLogo from "./CompanyLogo";
+import CompanyName from "./CompanyName";
 import SaveJobButton from "./SaveJobButton";
 import { TYPE_LABEL, LEVEL_LABEL, WORK_MODE_LABEL } from "../utils/jobLabels";
 import { formatSalary, timeAgo, deadlineText } from "../utils/format";
 
-// One job in a list
-function JobCard({ job }) {
+// One job in a list. onSaveChange(saved) is optional: it runs after the heart is toggled.
+function JobCard({ job, onSaveChange }) {
   const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
   const shownSkills = job.skills.slice(0, 4);
   const moreSkills = job.skills.length - shownSkills.length;
@@ -23,12 +24,12 @@ function JobCard({ job }) {
             </Link>
           </h3>
           <p className="text-sm text-slate-600">
-            {job.company.name} &middot; {job.location}
+            <CompanyName company={job.company} /> &middot; {job.location}
           </p>
         </div>
 
         {/* key makes the heart start from the server's answer whenever the list reloads */}
-        <SaveJobButton key={String(job.saved)} jobId={job.id} initialSaved={job.saved} />
+        <SaveJobButton key={String(job.saved)} jobId={job.id} initialSaved={job.saved} onChange={onSaveChange} />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">

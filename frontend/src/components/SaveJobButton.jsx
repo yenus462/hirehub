@@ -8,7 +8,8 @@ import { cx } from "../utils/cx";
 // - Seekers: toggles instantly, and goes back if the server refuses
 // - Visitors: sent to log in
 // - Recruiters and admins: not shown, because only seekers can save jobs
-function SaveJobButton({ jobId, initialSaved = false, className }) {
+// onChange(saved) is called after the server accepted the change.
+function SaveJobButton({ jobId, initialSaved = false, onChange, className }) {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,6 +31,7 @@ function SaveJobButton({ jobId, initialSaved = false, className }) {
     try {
       if (next) await saveJob(jobId);
       else await unsaveJob(jobId);
+      if (onChange) onChange(next);
     } catch {
       setSaved(!next);
     } finally {
