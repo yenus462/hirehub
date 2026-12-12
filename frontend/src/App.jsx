@@ -3,8 +3,11 @@ import MainLayout from "./layouts/MainLayout";
 import AuthLayout from "./layouts/AuthLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
+import ScrollToTop from "./components/ScrollToTop";
 import Home from "./pages/Home";
 import Jobs from "./pages/Jobs";
+import JobDetails from "./pages/JobDetails";
+import SavedJobs from "./pages/SavedJobs";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -15,37 +18,47 @@ const SEEKER = ["SEEKER"];
 const RECRUITER = ["RECRUITER"];
 const ADMIN = ["ADMIN"];
 
+const SEEKER_LINKS = [
+  { to: "/jobs", label: "Browse jobs" },
+  { to: "/seeker/saved", label: "Saved jobs" },
+];
+
 function App() {
   return (
-    <Routes>
-      {/* Login and register: logged-out visitors only, in the split-screen layout */}
-      <Route element={<GuestRoute />}>
-        <Route element={<AuthLayout />}>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-        </Route>
-      </Route>
-
-      <Route element={<MainLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/jobs" element={<Jobs />} />
-
-        {/* Development-only page. It does not exist in a production build. */}
-        {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
-
-        <Route element={<ProtectedRoute roles={SEEKER} />}>
-          <Route path="/seeker" element={<DashboardPlaceholder title="Job seeker dashboard" />} />
-        </Route>
-        <Route element={<ProtectedRoute roles={RECRUITER} />}>
-          <Route path="/recruiter" element={<DashboardPlaceholder title="Recruiter dashboard" />} />
-        </Route>
-        <Route element={<ProtectedRoute roles={ADMIN} />}>
-          <Route path="/admin" element={<DashboardPlaceholder title="Admin dashboard" />} />
+    <>
+      <ScrollToTop />
+      <Routes>
+        {/* Login and register: logged-out visitors only, in the split-screen layout */}
+        <Route element={<GuestRoute />}>
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Route>
         </Route>
 
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/:id" element={<JobDetails />} />
+
+          {/* Development-only page. It does not exist in a production build. */}
+          {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
+
+          <Route element={<ProtectedRoute roles={SEEKER} />}>
+            <Route path="/seeker" element={<DashboardPlaceholder title="Job seeker dashboard" links={SEEKER_LINKS} />} />
+            <Route path="/seeker/saved" element={<SavedJobs />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={RECRUITER} />}>
+            <Route path="/recruiter" element={<DashboardPlaceholder title="Recruiter dashboard" />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={ADMIN} />}>
+            <Route path="/admin" element={<DashboardPlaceholder title="Admin dashboard" />} />
+          </Route>
+
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </>
   );
 }
 

@@ -6,6 +6,7 @@ import ButtonLink from "./ButtonLink";
 import Badge from "./Badge";
 import { useAuth } from "../hooks/useAuth";
 import { homeFor, ROLE_LABEL } from "../utils/roles";
+import { navLinksFor } from "../utils/navLinks";
 import { cx } from "../utils/cx";
 
 const linkClass = ({ isActive }) =>
@@ -52,15 +53,14 @@ function Navbar() {
         </button>
 
         <div id="main-menu" className={cx("w-full flex-col gap-1 pt-3 md:flex md:w-auto md:flex-row md:items-center md:gap-2 md:pt-0", open ? "flex" : "hidden")}>
-          <NavLink to="/" end className={linkClass} onClick={closeMenu}>
-            Home
-          </NavLink>
-          <NavLink to="/jobs" className={linkClass} onClick={closeMenu}>
-            Jobs
-          </NavLink>
+          {navLinksFor(user ? user.role : null).map((link) => (
+            <NavLink key={link.to} to={link.to} end={link.end} className={linkClass} onClick={closeMenu}>
+              {link.label}
+            </NavLink>
+          ))}
 
           {user && (
-            <NavLink to={homeFor(user.role)} className={linkClass} onClick={closeMenu}>
+            <NavLink to={homeFor(user.role)} end className={linkClass} onClick={closeMenu}>
               Dashboard
             </NavLink>
           )}
