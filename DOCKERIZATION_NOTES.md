@@ -3,13 +3,13 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 15
+Last updated after: Task 18
 
 ## A. Project structure
 
 See PROJECT_STATUS.md. Two services: `backend/` (Express API) and `frontend/` (React and Vite).
 A third container, PostgreSQL, comes from an official image. Files live on Cloudinary, so no storage
-container or upload volume is needed.
+container or upload volume is needed. Search runs inside PostgreSQL, so no search container is needed.
 
 ## B. Versions
 
@@ -50,6 +50,7 @@ Frontend (public by design, baked into the build by Vite):
 - Persistence: the database container needs a named volume on PostgreSQL's data folder.
 - Connection needs: DATABASE_URL reachable from the backend container, and the database healthy
   before the backend starts (health check with `pg_isready`).
+- Job search uses case-insensitive `contains` queries. Indexes on Job (status, createdAt) exist.
 
 ## E. Communication
 
@@ -65,6 +66,7 @@ Frontend (public by design, baked into the build by Vite):
 - The backend reaches PostgreSQL by the service name through the Compose network.
 - The backend reaches Cloudinary over the internet, so the container needs outbound HTTPS.
 - Authentication is stateless (JWT), so several backend containers can share one database.
+- Public pages send the token when there is one. A bad token never blocks a public page.
 - No `localhost` address is hardcoded in source code, only in example environment files.
 
 ## F. Commands
@@ -78,7 +80,7 @@ Frontend (public by design, baked into the build by Vite):
 | Generate Prisma client | `npx prisma generate` | backend |
 | Apply migrations (production) | `npm run db:deploy` | backend |
 | Seed | `npm run db:seed` | backend |
-| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs` | backend |
+| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs`, `check:jobsearch`, `check:savedjobs` | backend |
 
 ## G. Backend container notes
 
@@ -87,16 +89,19 @@ Frontend (public by design, baked into the build by Vite):
 - If Nginx or another proxy ever sits in front of the API, set `client_max_body_size` to at least 6 MB.
   Its default of 1 MB would block logo and CV uploads.
 - The Prisma client must be generated during the image build (`npx prisma generate`).
+- The Prisma enums are read at startup by the job search validators, so the client must be generated
+  before the server starts.
 
 ## H. Frontend container notes
 
 - The production frontend is static files from `npm run build` (folder `dist`). Tailwind is
   compiled at build time, so the final image needs only Nginx, not Node.
 - It is a single-page app: Nginx must send every unknown path to `index.html`
-  (`try_files $uri /index.html`), or refreshing `/seeker` would give a 404.
+  (`try_files $uri /index.html`), or refreshing `/seeker` or `/jobs?type=FULL_TIME` would give a 404.
 - `VITE_API_URL` is read at build time: pass it as a Docker build argument.
 - Pages guarded by `import.meta.env.DEV` (for example `/design`) disappear from the production build.
 - Login state lives in the browser (localStorage), so the frontend container keeps no state.
+- Search filters live in the browser address, so no server-side state is needed for them.
 
 ## I. Docker preparation checklist
 
