@@ -4,10 +4,14 @@ export function navLinksFor(role) {
   const links = [
     { to: "/", label: "Home", end: true },
     { to: "/jobs", label: "Jobs" },
+    { to: "/companies", label: "Companies" },
   ];
 
   if (role === "SEEKER") links.push({ to: "/seeker/saved", label: "Saved jobs" });
-  if (role === "RECRUITER") links.push({ to: "/recruiter/jobs", label: "My jobs" });
+  if (role === "RECRUITER") {
+    links.push({ to: "/recruiter/jobs", label: "My jobs" });
+    links.push({ to: "/recruiter/company", label: "Company" });
+  }
 
   return links;
 }

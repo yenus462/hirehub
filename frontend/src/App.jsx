@@ -7,10 +7,13 @@ import ScrollToTop from "./components/ScrollToTop";
 import Home from "./pages/Home";
 import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
+import Companies from "./pages/Companies";
+import CompanyDetails from "./pages/CompanyDetails";
 import SavedJobs from "./pages/SavedJobs";
 import RecruiterJobs from "./pages/RecruiterJobs";
 import RecruiterJobNew from "./pages/RecruiterJobNew";
 import RecruiterJobEdit from "./pages/RecruiterJobEdit";
+import RecruiterCompany from "./pages/RecruiterCompany";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -29,6 +32,7 @@ const SEEKER_LINKS = [
 const RECRUITER_LINKS = [
   { to: "/recruiter/jobs", label: "Manage my jobs" },
   { to: "/recruiter/jobs/new", label: "Post a new job" },
+  { to: "/recruiter/company", label: "Company profile" },
 ];
 
 function App() {
@@ -48,6 +52,8 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/:id" element={<JobDetails />} />
+          <Route path="/companies" element={<Companies />} />
+          <Route path="/companies/:slug" element={<CompanyDetails />} />
 
           {/* Development-only page. It does not exist in a production build. */}
           {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
@@ -59,6 +65,7 @@ function App() {
 
           <Route element={<ProtectedRoute roles={RECRUITER} />}>
             <Route path="/recruiter" element={<DashboardPlaceholder title="Recruiter dashboard" links={RECRUITER_LINKS} />} />
+            <Route path="/recruiter/company" element={<RecruiterCompany />} />
             <Route path="/recruiter/jobs" element={<RecruiterJobs />} />
             <Route path="/recruiter/jobs/new" element={<RecruiterJobNew />} />
             <Route path="/recruiter/jobs/:id/edit" element={<RecruiterJobEdit />} />
