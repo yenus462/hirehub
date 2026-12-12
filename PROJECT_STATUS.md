@@ -1,6 +1,6 @@
 # HireHub project status
 
-Last updated after: Task 18
+Last updated after: Task 21
 
 ## Progress
 
@@ -11,16 +11,15 @@ Last updated after: Task 18
 | 2 Auth and frontend base | 3 Auth API | T7 Register and login, T8 Authenticate and roles, T9 Profile and account status | Done |
 | 2 Auth and frontend base | 4 Frontend base | T10 Design system, T11 API layer and route guards, T12 Login and register pages | Done |
 | 3 Companies and jobs | 5 API | T13 File upload service, T14 Company and recruiter profile, T15 Job CRUD for recruiters | Done |
-| 3 Companies and jobs | 6 Search and pages | T16 Public job search and job details API | Done |
-| 3 Companies and jobs | 6 Search and pages | T17 Saved jobs and similar jobs API | Done |
-| 3 Companies and jobs | 6 Search and pages | T18 Job listing page | Done |
-| 3 Companies and jobs | 6 Search and pages | T19 Job details and saved jobs pages | Next |
-| 3 Companies and jobs | 6 Search and pages | T20 Recruiter job management pages | Next |
-| 3 Companies and jobs | 6 Search and pages | T21 Company pages | Next |
+| 3 Companies and jobs | 6 Search and pages | T16 Public job search API, T17 Saved jobs and similar jobs API, T18 Job listing page | Done |
+| 3 Companies and jobs | 6 Search and pages | T19 Job details and saved jobs pages, T20 Recruiter job pages, T21 Company pages | Done |
+| 4 Seekers and applications | 7 Seeker API | T22 Seeker profile, education, experience, skills | Next |
+| 4 Seekers and applications | 7 Seeker API | T23 Photo and CV upload | Next |
+| 4 Seekers and applications | 7 Seeker API | T24 Apply with duplicate protection, and withdraw | Next |
 
 ## Remaining roadmap
 
-- Stage 4, seekers and applications: T22 seeker profile, education, experience, skills API; T23 photo and CV upload; T24 apply with duplicate protection and withdraw; T25 application tracking API; T26 profile builder pages; T27 apply and tracking pages (including the Apply button on the job page).
+- Stage 4: T25 application tracking API; T26 profile builder pages; T27 apply and tracking pages (including the Apply button on the job page).
 - Stage 5, recruiter pipeline: T28 applicant list and status pipeline API; T29 notifications API; T30 recruiter analytics API; T31 recruiter dashboard; T32 applicants and candidate pages; T33 notifications UI.
 - Stage 6, admin and recommendations: T34 admin users and companies API; T35 admin jobs, categories and statistics API; T36 job recommendations API; T37 admin pages; T38 recommendations UI and polish; T39 empty, error and loading states review.
 - Stage 7, quality: T40 automatic API checks and Postman collection; T41 security review; T42 responsive and accessibility pass.
@@ -48,13 +47,17 @@ Last updated after: Task 18
         .env.example  package.json
       frontend/
         src/
-          components/ Alert Badge Button ButtonLink CompanyLogo EmptyState ErrorState Footer GuestRoute Input
-                      JobCard JobFilters Logo Navbar PageLoader Pagination ProtectedRoute SaveJobButton Select Spinner
+          components/ Alert Badge Button ButtonLink CompanyCard CompanyForm CompanyLogo CompanyName ConfirmDialog
+                      CopyLinkButton EmptyState ErrorState Footer GuestRoute Input JobCard JobFilters JobForm Logo
+                      LogoUploader Navbar PageLoader Pagination ProtectedRoute RecruiterProfileForm SaveJobButton
+                      ScrollToTop Select SkillsInput Spinner Textarea
           layouts/ MainLayout AuthLayout
-          pages/ Home Jobs Login Register NotFound DashboardPlaceholder DesignPreview (development only)
+          pages/ Home Jobs JobDetails Companies CompanyDetails SavedJobs RecruiterJobs RecruiterJobNew
+                 RecruiterJobEdit RecruiterCompany Login Register NotFound DashboardPlaceholder DesignPreview (dev only)
           context/ authContext AuthProvider   hooks/ useAuth usePageTitle useFetch
-          services/ api auth jobs   schemas/ auth
-          utils/ cx buttonClasses tokenStorage roles errors jobLabels format
+          services/ api auth jobs companies recruiter skills   schemas/ auth job company
+          utils/ cx buttonClasses tokenStorage roles errors jobLabels format jobStatus formErrors navLinks
+          App.jsx  main.jsx  index.css
       docs/ GIT_WORKFLOW.md  VERSIONS.md
       scripts/ recordVersions.js
       .gitignore  README.md  PROJECT_STATUS.md  DOCKERIZATION_NOTES.md
@@ -64,21 +67,21 @@ Last updated after: Task 18
 - Backend layers: routes, then validation (Zod), then controllers, then services, then Prisma.
 - Every error answers in one shape: `{ "error": { "message", "details?" } }`.
 - Authentication is a stateless JWT (HS256 only). The database decides who a user is on every request.
-- `optionalAuthenticate` is used on public pages. A missing, bad or expired token, or a suspended account,
-  simply means "visitor". It never blocks a public page.
+- `optionalAuthenticate` is used on public pages. A missing or bad token, or a suspended account, means "visitor".
 - Files are stored on Cloudinary. Uploads stay in memory and the real file type is read from the first bytes.
 - Recruiters reach "my company" through addresses with no id. A recruiter has at most one company.
 - Jobs: DRAFT to OPEN to CLOSED, and CLOSED back to OPEN. REMOVED is set only by an administrator.
 - Public means open: the public list shows only OPEN jobs whose deadline has not passed. A CLOSED or expired
   job can still be opened by its address and says `acceptingApplications: false`. DRAFT and REMOVED give 404.
-- Job search runs inside PostgreSQL. Every search word must match the title, description, location, company,
-  category or a skill. Filters accept comma lists. Sorting puts missing values last.
-- Saved jobs are idempotent and race-safe through a database unique rule. Only open jobs can be newly saved.
-- Similar jobs score 2 points per shared skill and 1 point for the same category.
-- Public job responses carry a `saved` flag for logged-in seekers, and never applicant counts or emails.
+- Search runs inside PostgreSQL. Every search word must match title, description, location, company, category or skill.
+- Saved jobs are idempotent and race-safe through a database unique rule.
 - Frontend: the address bar holds the search state (`/jobs?type=FULL_TIME&sort=salary&page=2`).
 - The save heart is shown to seekers only. A visitor who clicks it is sent to log in.
-- Job titles link to `/jobs/:id`, which is built in Task 19. Until then that link shows the 404 page.
+- Frontend forms use React Hook Form with Zod for instant feedback. The server checks everything again, and
+  server field errors are attached to the right input (`utils/formErrors.js`).
+- Confirmation windows use the native `<dialog>` element (`ConfirmDialog`).
+- Navbar links come from one file, `utils/navLinks.js`. Company names link through `CompanyName.jsx`.
+- The job page has no Apply button yet. It arrives in Task 27, after the application API (Task 24).
 
 ## Database
 
@@ -116,8 +119,7 @@ API_RATE_LIMIT, AUTH_RATE_LIMIT. Frontend: VITE_API_URL.
 | PATCH | `/api/recruiter/jobs/:id/status` | RECRUITER | publish or close |
 | GET | `/api/companies`, `/api/companies/:slug` | public | company list and page |
 | GET | `/api/categories`, `/api/skills` | public | pickers for forms and filters |
-| GET | `/api/jobs` | public | search, filters, sorting, pagination |
-| GET | `/api/jobs/:id`, `/api/jobs/:id/related` | public | job details, similar jobs |
+| GET | `/api/jobs`, `/api/jobs/:id`, `/api/jobs/:id/related` | public | search, details, similar jobs |
 | GET | `/api/saved-jobs` | SEEKER | my saved jobs |
 | PUT, DELETE | `/api/saved-jobs/:id` | SEEKER | save or unsave a job |
 
@@ -125,8 +127,9 @@ Development-only: `/api/_check/*` (role and upload test routes), not mounted in 
 
 ## Frontend routes
 
-`/` home, `/jobs` job list, `/login`, `/register` (guests only), `/seeker`, `/recruiter`, `/admin`
-(placeholders), `/design` (development only).
+`/`, `/jobs`, `/jobs/:id`, `/companies`, `/companies/:slug`, `/login`, `/register` (guests only),
+`/seeker`, `/seeker/saved`, `/recruiter`, `/recruiter/company`, `/recruiter/jobs`, `/recruiter/jobs/new`,
+`/recruiter/jobs/:id/edit`, `/admin` (dashboards are placeholders), `/design` (development only).
 
 ## npm scripts (backend)
 
@@ -145,4 +148,4 @@ None.
 
 ## Next three tasks
 
-T19 Job details and saved jobs pages, T20 Recruiter job management pages, T21 Company pages.
+T22 Seeker profile API, T23 Photo and CV upload, T24 Apply and withdraw.

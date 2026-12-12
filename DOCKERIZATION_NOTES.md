@@ -3,7 +3,7 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 18
+Last updated after: Task 21
 
 ## A. Project structure
 
@@ -65,8 +65,9 @@ Frontend (public by design, baked into the build by Vite):
 - The backend allows only `CLIENT_URL` through CORS.
 - The backend reaches PostgreSQL by the service name through the Compose network.
 - The backend reaches Cloudinary over the internet, so the container needs outbound HTTPS.
+- Company logos are loaded by the visitor's browser straight from `https://res.cloudinary.com`. If a proxy
+  ever adds a Content-Security-Policy, `img-src` must allow that host.
 - Authentication is stateless (JWT), so several backend containers can share one database.
-- Public pages send the token when there is one. A bad token never blocks a public page.
 - No `localhost` address is hardcoded in source code, only in example environment files.
 
 ## F. Commands
@@ -88,17 +89,18 @@ Frontend (public by design, baked into the build by Vite):
 - Request size limits live in the app: 10 KB JSON (64 KB for `/api/recruiter`), 2 MB images, 5 MB PDFs.
 - If Nginx or another proxy ever sits in front of the API, set `client_max_body_size` to at least 6 MB.
   Its default of 1 MB would block logo and CV uploads.
-- The Prisma client must be generated during the image build (`npx prisma generate`).
-- The Prisma enums are read at startup by the job search validators, so the client must be generated
-  before the server starts.
+- The Prisma client must be generated during the image build (`npx prisma generate`), and before the server
+  starts, because the job search validators read the Prisma enums at startup.
 
 ## H. Frontend container notes
 
 - The production frontend is static files from `npm run build` (folder `dist`). Tailwind is
   compiled at build time, so the final image needs only Nginx, not Node.
 - It is a single-page app: Nginx must send every unknown path to `index.html`
-  (`try_files $uri /index.html`), or refreshing `/seeker` or `/jobs?type=FULL_TIME` would give a 404.
-- `VITE_API_URL` is read at build time: pass it as a Docker build argument.
+  (`try_files $uri /index.html`), or refreshing `/jobs/12`, `/companies/nile-tech-solutions` or
+  `/recruiter/jobs` would give a 404.
+- `VITE_API_URL` is read at build time: pass it as a Docker build argument, so a frontend image is built
+  once per environment.
 - Pages guarded by `import.meta.env.DEV` (for example `/design`) disappear from the production build.
 - Login state lives in the browser (localStorage), so the frontend container keeps no state.
 - Search filters live in the browser address, so no server-side state is needed for them.
