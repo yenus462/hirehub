@@ -7,6 +7,7 @@ export function navLinksFor(role) {
   ];
 
   if (role === "SEEKER") links.push({ to: "/seeker/saved", label: "Saved jobs" });
+  if (role === "RECRUITER") links.push({ to: "/recruiter/jobs", label: "My jobs" });
 
   return links;
 }

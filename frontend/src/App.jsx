@@ -8,6 +8,9 @@ import Home from "./pages/Home";
 import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
 import SavedJobs from "./pages/SavedJobs";
+import RecruiterJobs from "./pages/RecruiterJobs";
+import RecruiterJobNew from "./pages/RecruiterJobNew";
+import RecruiterJobEdit from "./pages/RecruiterJobEdit";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
@@ -21,6 +24,11 @@ const ADMIN = ["ADMIN"];
 const SEEKER_LINKS = [
   { to: "/jobs", label: "Browse jobs" },
   { to: "/seeker/saved", label: "Saved jobs" },
+];
+
+const RECRUITER_LINKS = [
+  { to: "/recruiter/jobs", label: "Manage my jobs" },
+  { to: "/recruiter/jobs/new", label: "Post a new job" },
 ];
 
 function App() {
@@ -48,9 +56,14 @@ function App() {
             <Route path="/seeker" element={<DashboardPlaceholder title="Job seeker dashboard" links={SEEKER_LINKS} />} />
             <Route path="/seeker/saved" element={<SavedJobs />} />
           </Route>
+
           <Route element={<ProtectedRoute roles={RECRUITER} />}>
-            <Route path="/recruiter" element={<DashboardPlaceholder title="Recruiter dashboard" />} />
+            <Route path="/recruiter" element={<DashboardPlaceholder title="Recruiter dashboard" links={RECRUITER_LINKS} />} />
+            <Route path="/recruiter/jobs" element={<RecruiterJobs />} />
+            <Route path="/recruiter/jobs/new" element={<RecruiterJobNew />} />
+            <Route path="/recruiter/jobs/:id/edit" element={<RecruiterJobEdit />} />
           </Route>
+
           <Route element={<ProtectedRoute roles={ADMIN} />}>
             <Route path="/admin" element={<DashboardPlaceholder title="Admin dashboard" />} />
           </Route>
