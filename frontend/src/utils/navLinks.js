@@ -8,6 +8,7 @@ export function navLinksFor(role) {
   ];
 
   if (role === "SEEKER") {
+    links.push({ to: "/seeker/applications", label: "Applications" });
     links.push({ to: "/seeker/saved", label: "Saved" });
     links.push({ to: "/seeker/profile", label: "Profile" });
   }

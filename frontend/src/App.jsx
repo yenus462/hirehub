@@ -9,8 +9,11 @@ import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
 import Companies from "./pages/Companies";
 import CompanyDetails from "./pages/CompanyDetails";
-import SavedJobs from "./pages/SavedJobs";
+import SeekerDashboard from "./pages/SeekerDashboard";
 import SeekerProfile from "./pages/SeekerProfile";
+import SeekerApplications from "./pages/SeekerApplications";
+import SeekerApplicationDetails from "./pages/SeekerApplicationDetails";
+import SavedJobs from "./pages/SavedJobs";
 import RecruiterJobs from "./pages/RecruiterJobs";
 import RecruiterJobNew from "./pages/RecruiterJobNew";
 import RecruiterJobEdit from "./pages/RecruiterJobEdit";
@@ -24,12 +27,6 @@ import DesignPreview from "./pages/DesignPreview";
 const SEEKER = ["SEEKER"];
 const RECRUITER = ["RECRUITER"];
 const ADMIN = ["ADMIN"];
-
-const SEEKER_LINKS = [
-  { to: "/seeker/profile", label: "Build my profile" },
-  { to: "/jobs", label: "Browse jobs" },
-  { to: "/seeker/saved", label: "Saved jobs" },
-];
 
 const RECRUITER_LINKS = [
   { to: "/recruiter/jobs", label: "Manage my jobs" },
@@ -61,8 +58,10 @@ function App() {
           {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
 
           <Route element={<ProtectedRoute roles={SEEKER} />}>
-            <Route path="/seeker" element={<DashboardPlaceholder title="Job seeker dashboard" links={SEEKER_LINKS} />} />
+            <Route path="/seeker" element={<SeekerDashboard />} />
             <Route path="/seeker/profile" element={<SeekerProfile />} />
+            <Route path="/seeker/applications" element={<SeekerApplications />} />
+            <Route path="/seeker/applications/:id" element={<SeekerApplicationDetails />} />
             <Route path="/seeker/saved" element={<SavedJobs />} />
           </Route>
 
