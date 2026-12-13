@@ -9,6 +9,7 @@ import Jobs from "./pages/Jobs";
 import JobDetails from "./pages/JobDetails";
 import Companies from "./pages/Companies";
 import CompanyDetails from "./pages/CompanyDetails";
+import Notifications from "./pages/Notifications";
 import SeekerDashboard from "./pages/SeekerDashboard";
 import SeekerProfile from "./pages/SeekerProfile";
 import SeekerApplications from "./pages/SeekerApplications";
@@ -53,6 +54,11 @@ function App() {
 
           {/* Development-only page. It does not exist in a production build. */}
           {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
+
+          {/* Any logged-in person, whatever their role */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/notifications" element={<Notifications />} />
+          </Route>
 
           <Route element={<ProtectedRoute roles={SEEKER} />}>
             <Route path="/seeker" element={<SeekerDashboard />} />
