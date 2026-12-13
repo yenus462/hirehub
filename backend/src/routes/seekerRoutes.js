@@ -1,8 +1,11 @@
 const express = require("express");
 const seeker = require("../controllers/seekerController");
+const files = require("../controllers/seekerFileController");
 const authenticate = require("../middleware/authenticate");
 const requireRole = require("../middleware/requireRole");
 const validate = require("../middleware/validate");
+const { uploadSingle } = require("../middleware/upload");
+const { uploadLimiter } = require("../middleware/rateLimiters");
 const { idParams } = require("../validators/common");
 const { profileBody, educationBody, experienceBody, skillsBody } = require("../validators/seeker");
 
@@ -24,5 +27,11 @@ router.put("/experience/:id", validate({ params: idParams, body: experienceBody 
 router.delete("/experience/:id", validate({ params: idParams }), seeker.deleteExperience);
 
 router.put("/skills", validate({ body: skillsBody }), seeker.setSkills);
+
+// Files. The login check above runs first, so strangers can never upload anything.
+router.post("/photo", uploadLimiter, uploadSingle("photo", "image"), files.uploadPhoto);
+router.delete("/photo", files.removePhoto);
+router.post("/cv", uploadLimiter, uploadSingle("cv", "document"), files.uploadCv);
+router.delete("/cv", files.removeCv);
 
 module.exports = router;
