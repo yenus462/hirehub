@@ -10,6 +10,7 @@ import JobDetails from "./pages/JobDetails";
 import Companies from "./pages/Companies";
 import CompanyDetails from "./pages/CompanyDetails";
 import SavedJobs from "./pages/SavedJobs";
+import SeekerProfile from "./pages/SeekerProfile";
 import RecruiterJobs from "./pages/RecruiterJobs";
 import RecruiterJobNew from "./pages/RecruiterJobNew";
 import RecruiterJobEdit from "./pages/RecruiterJobEdit";
@@ -25,6 +26,7 @@ const RECRUITER = ["RECRUITER"];
 const ADMIN = ["ADMIN"];
 
 const SEEKER_LINKS = [
+  { to: "/seeker/profile", label: "Build my profile" },
   { to: "/jobs", label: "Browse jobs" },
   { to: "/seeker/saved", label: "Saved jobs" },
 ];
@@ -60,6 +62,7 @@ function App() {
 
           <Route element={<ProtectedRoute roles={SEEKER} />}>
             <Route path="/seeker" element={<DashboardPlaceholder title="Job seeker dashboard" links={SEEKER_LINKS} />} />
+            <Route path="/seeker/profile" element={<SeekerProfile />} />
             <Route path="/seeker/saved" element={<SavedJobs />} />
           </Route>
 
