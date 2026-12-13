@@ -11,6 +11,11 @@ export function formatDayUtc(iso) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
+// A moment in time, shown in the visitor's own time zone: "3 Jun 2026, 14:05"
+export function formatDateTime(iso) {
+  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 // Today in the visitor's own time zone, as "2026-05-17"
 export function todayLocal() {
   const now = new Date();
