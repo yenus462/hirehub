@@ -1,6 +1,6 @@
 # HireHub project status
 
-Last updated after: Task 27
+Last updated after: Task 30
 
 ## Progress
 
@@ -9,15 +9,14 @@ Last updated after: Task 27
 | 1 Foundation | 1 Setup, 2 Backend core | T1 to T6 | Done |
 | 2 Auth and frontend base | 3 Auth API, 4 Frontend base | T7 to T12 | Done |
 | 3 Companies and jobs | 5 API, 6 Search and pages | T13 to T21 | Done |
-| 4 Seekers and applications | 7 Seeker API | T22 Seeker profile API, T23 Photo and CV upload, T24 Apply and withdraw | Done |
-| 4 Seekers and applications | 8 Tracking and pages | T25 Application tracking API, T26 Profile builder pages, T27 Apply and tracking pages | Done |
-| 5 Recruiter pipeline | 9 Pipeline API | T28 Applicant list and status pipeline API | Next |
-| 5 Recruiter pipeline | 9 Pipeline API | T29 Notifications API | Next |
-| 5 Recruiter pipeline | 9 Pipeline API | T30 Recruiter analytics API | Next |
+| 4 Seekers and applications | 7 Seeker API, 8 Tracking and pages | T22 to T27 | Done |
+| 5 Recruiter pipeline | 9 Pipeline API | T28 Applicant list and status pipeline, T29 Notifications API, T30 Recruiter analytics API | Done |
+| 5 Recruiter pipeline | 10 Pipeline pages | T31 Recruiter dashboard | Next |
+| 5 Recruiter pipeline | 10 Pipeline pages | T32 Applicants and candidate pages | Next |
+| 5 Recruiter pipeline | 10 Pipeline pages | T33 Notifications UI | Next |
 
 ## Remaining roadmap
 
-- Stage 5, recruiter pipeline: T31 recruiter dashboard; T32 applicants and candidate pages; T33 notifications UI.
 - Stage 6, admin and recommendations: T34 admin users and companies API; T35 admin jobs, categories and statistics API; T36 job recommendations API; T37 admin pages; T38 recommendations UI and polish; T39 empty, error and loading states review.
 - Stage 7, quality: T40 automatic API checks and Postman collection; T41 security review; T42 responsive and accessibility pass.
 - Stage 8, Docker: T43 backend Dockerfile; T44 frontend Dockerfile with Nginx; T45 Docker Compose with PostgreSQL, volume and health checks.
@@ -32,17 +31,18 @@ Last updated after: Task 27
         src/
           config/ env.js  prisma.js
           controllers/ auth account recruiter company job referenceController publicJob savedJob
-                       seeker seekerFile application
+                       seeker seekerFile application applicant notification recruiterAnalytics
           services/ auth account storage company job skill publicJob savedJob relatedJob
-                    seekerProfile seekerFile application
-          routes/ auth admin recruiter seeker application company job savedJob reference
+                    seekerProfile seekerFile application applicant notification recruiterAnalytics
+          routes/ auth admin recruiter seeker application notification company job savedJob reference
                   roleCheckRoutes + uploadCheckRoutes (development only)
           middleware/ errorHandler validate rateLimiters authenticate optionalAuthenticate requireRole upload
-          validators/ common auth company job jobSearch skill seeker application
+          validators/ common auth company job jobSearch skill seeker application applicant notification analytics
           utils/ AppError pagination token publicUser slug fileSignature fileName profileCompleteness
+                 pipeline skillMatch dateRange
           tests/ helpers + checkFoundation checkDatabase checkAuth checkAccess checkAccount checkUploads
                  checkCompany checkJobs checkJobSearch checkSavedJobs checkSeekerProfile checkSeekerFiles
-                 checkApply checkApplications
+                 checkApply checkApplications checkApplicants checkNotifications checkRecruiterAnalytics
           app.js  server.js
         .env.example  package.json
       frontend/
@@ -80,20 +80,31 @@ Last updated after: Task 27
 - Zod 4 rule: an object-level check (`refine`, `superRefine`) still runs when a field refine failed, and a
   failed field can still be plain text. Object-level checks must test each value before using it.
 - Recruiters reach "my company" through addresses with no id. Seekers reach their data through addresses with
-  no profile id. Entries are always found by id AND owner in one query, so someone else's entry is "not found".
+  no profile id. Entries are found by id AND owner in one query, so someone else's entry is "not found".
 - The seeker profile row is locked (`SELECT ... FOR UPDATE`) inside a transaction when adding entries and
   replacing skills, so limits stay exact under simultaneous requests.
 - Profile completeness (0 to 100): headline 10, bio 10, location 5, phone 5, photo 15, CV 20, education 10,
   experience 10, at least 3 skills 15. Applying needs at least 30%.
 - One application per seeker per job, enforced by a database unique rule. Re-applying after withdrawing
   revives the same row. SELECTED, HIRED and REJECTED applications cannot be withdrawn or re-applied.
-- The recruiter's private note is never in a seeker response.
+- The hiring pipeline lives in `utils/pipeline.js`: Applied to Shortlisted, Interview, Selected or Not selected;
+  Selected to Hired; Not selected can be reconsidered; Hired and Withdrawn are final.
+- A recruiter reaches only applications of jobs of their own company. A colleague of the same company can work
+  on the same applicants. Anything else is "not found".
+- Every status move is a guarded update (`WHERE status = the status that was read`) plus a notification to the
+  candidate in one transaction. A recruiter's move and a candidate's withdrawal at the same moment: exactly one wins.
+- A withdrawn candidate's email, phone and CV are hidden from recruiters. The recruiter's private note is never in
+  a seeker response. Applications of a REMOVED job are read-only.
+- Notifications belong to their owner (every role has them). Marking read is idempotent. The bell uses a count
+  endpoint that the browser polls (no websockets).
+- Recruiter analytics: UTC days, daily series built in code (limit 50,000 rows), honest rates from current statuses
+  only. No view counts are shown because HireHub does not track views.
 - Jobs: DRAFT to OPEN to CLOSED, and CLOSED back to OPEN. REMOVED is set only by an administrator.
 - Frontend: the address bar holds the list state (search, filters, status tab, page). Forms use React Hook Form
   with Zod for instant feedback; the server checks everything again and its field errors are attached to the input.
-- The job page shows an apply area that depends on who looks: visitor, seeker (not applied, applied, withdrew),
-  closed job, recruiter or admin. The server enforces every rule.
-- Native `<dialog>` windows are used for confirmations and the cover letter (`ConfirmDialog`, `ApplyDialog`).
+- Native `<dialog>` windows are used for confirmations and the cover letter.
+- The data check scripts create their own users and clean up after themselves. They must never count or touch
+  data you create while using the app.
 
 ## Database
 
@@ -129,6 +140,11 @@ API_RATE_LIMIT, AUTH_RATE_LIMIT, UPLOAD_RATE_LIMIT. Frontend: VITE_API_URL.
 | GET, POST | `/api/recruiter/jobs` | RECRUITER | list and create my company's jobs |
 | GET, PUT, DELETE | `/api/recruiter/jobs/:id` | RECRUITER | read, edit, delete a job |
 | PATCH | `/api/recruiter/jobs/:id/status` | RECRUITER | publish or close |
+| GET | `/api/recruiter/jobs/:id/applicants` | RECRUITER | applicants of a job (status counts, filters) |
+| GET | `/api/recruiter/applications/:id` | RECRUITER | one application with the full candidate profile |
+| PATCH | `/api/recruiter/applications/:id/status` | RECRUITER | move a candidate through the pipeline |
+| PUT | `/api/recruiter/applications/:id/note` | RECRUITER | private note |
+| GET | `/api/recruiter/analytics` | RECRUITER | dashboard numbers (days 1 to 90) |
 | GET | `/api/companies`, `/api/companies/:slug` | public | company list and page |
 | GET | `/api/categories`, `/api/skills` | public | pickers for forms and filters |
 | GET | `/api/jobs`, `/api/jobs/:id`, `/api/jobs/:id/related` | public | search, details, similar jobs |
@@ -142,6 +158,10 @@ API_RATE_LIMIT, AUTH_RATE_LIMIT, UPLOAD_RATE_LIMIT. Frontend: VITE_API_URL.
 | GET, POST | `/api/applications` | SEEKER | my applications (status counts, filters), apply |
 | GET | `/api/applications/:id`, `/api/applications/by-job/:jobId` | SEEKER | one application, my status on a job |
 | POST | `/api/applications/:id/withdraw` | SEEKER | withdraw an application |
+| GET | `/api/notifications`, `/api/notifications/unread-count` | logged in | my notifications, unread count |
+| PATCH | `/api/notifications/:id/read` | logged in | mark one as read |
+| POST | `/api/notifications/read-all` | logged in | mark all as read |
+| DELETE | `/api/notifications/:id` | logged in | delete one |
 
 Development-only: `/api/_check/*` (role and upload test routes), not mounted in production.
 
@@ -149,20 +169,24 @@ Development-only: `/api/_check/*` (role and upload test routes), not mounted in 
 
 `/`, `/jobs`, `/jobs/:id`, `/companies`, `/companies/:slug`, `/login`, `/register` (guests only),
 `/seeker`, `/seeker/profile`, `/seeker/applications`, `/seeker/applications/:id`, `/seeker/saved`,
-`/recruiter` (placeholder), `/recruiter/company`, `/recruiter/jobs`, `/recruiter/jobs/new`,
+`/recruiter` (placeholder until Task 31), `/recruiter/company`, `/recruiter/jobs`, `/recruiter/jobs/new`,
 `/recruiter/jobs/:id/edit`, `/admin` (placeholder), `/design` (development only).
 
 ## npm scripts (backend)
 
 start, dev, db:migrate, db:deploy, db:seed, db:studio, check:foundation, check:database, check:auth,
 check:access, check:account, check:uploads, check:company, check:jobs, check:jobsearch, check:savedjobs,
-check:seekerprofile, check:seekerfiles, check:apply, check:applications
+check:seekerprofile, check:seekerfiles, check:apply, check:applications, check:applicants,
+check:notifications, check:analytics
 
 ## Known limits
 
 - An old token keeps working after a password change until it expires (7 days). A token version column
   could close this in the security review (Task 41).
 - The token lives in localStorage, so a script injected into the page could read it.
+- Notifications are never deleted automatically (users can delete them). A retention job could be added later.
+- The recruiter daily chart is grouped in code from at most 50,000 rows. A very large platform would use a
+  database GROUP BY.
 
 ## Outstanding issues
 
@@ -170,4 +194,4 @@ None.
 
 ## Next three tasks
 
-T28 Applicant list and status pipeline API, T29 Notifications API, T30 Recruiter analytics API.
+T31 Recruiter dashboard, T32 Applicants and candidate pages, T33 Notifications UI.

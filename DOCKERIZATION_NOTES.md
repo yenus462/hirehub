@@ -3,13 +3,14 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 27
+Last updated after: Task 30
 
 ## A. Project structure
 
 See PROJECT_STATUS.md. Two services: `backend/` (Express API) and `frontend/` (React and Vite).
 A third container, PostgreSQL, comes from an official image. Files live on Cloudinary, so no storage
 container or upload volume is needed. Search runs inside PostgreSQL, so no search container is needed.
+Notifications are polled by the browser, so no message broker or websocket service is needed.
 
 ## B. Versions
 
@@ -51,8 +52,11 @@ Frontend (public by design, baked into the build by Vite):
 - Connection needs: DATABASE_URL reachable from the backend container, and the database healthy
   before the backend starts (health check with `pg_isready`).
 - Correctness rules live in the database, so several backend containers stay correct: unique rules for
-  applications and saved jobs, and row locks (`SELECT ... FOR UPDATE` on SeekerProfile) for profile limits.
-- Job search uses case-insensitive `contains` queries. Indexes on Job (status, createdAt) exist.
+  applications and saved jobs, row locks (`SELECT ... FOR UPDATE` on SeekerProfile) for profile limits, and
+  guarded updates (`WHERE status = ...`) for the hiring pipeline, withdrawals and job publishing.
+- Dates for statistics are computed in UTC inside the code, so the container's time zone does not matter.
+- Job search uses case-insensitive `contains` queries. Indexes on Job (status, createdAt) and on
+  Application (seekerId) and (jobId, status) exist.
 
 ## E. Communication
 
@@ -83,7 +87,7 @@ Frontend (public by design, baked into the build by Vite):
 | Generate Prisma client | `npx prisma generate` | backend |
 | Apply migrations (production) | `npm run db:deploy` | backend |
 | Seed | `npm run db:seed` | backend |
-| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs`, `check:jobsearch`, `check:savedjobs`, `check:seekerprofile`, `check:seekerfiles`, `check:apply`, `check:applications` | backend |
+| API checks (server must run, except check:database) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs`, `check:jobsearch`, `check:savedjobs`, `check:seekerprofile`, `check:seekerfiles`, `check:apply`, `check:applications`, `check:applicants`, `check:notifications`, `check:analytics` | backend |
 
 ## G. Backend container notes
 
@@ -94,6 +98,7 @@ Frontend (public by design, baked into the build by Vite):
   Its default of 1 MB would block logo, photo and CV uploads.
 - The Prisma client must be generated during the image build (`npx prisma generate`), and before the server
   starts, because several validators read the Prisma enums at startup.
+- The unread-count endpoint is called about once a minute per open browser tab, so it is not rate-limit heavy.
 
 ## H. Frontend container notes
 
