@@ -18,6 +18,8 @@ import RecruiterDashboard from "./pages/RecruiterDashboard";
 import RecruiterJobs from "./pages/RecruiterJobs";
 import RecruiterJobNew from "./pages/RecruiterJobNew";
 import RecruiterJobEdit from "./pages/RecruiterJobEdit";
+import RecruiterApplicants from "./pages/RecruiterApplicants";
+import RecruiterApplicantDetails from "./pages/RecruiterApplicantDetails";
 import RecruiterCompany from "./pages/RecruiterCompany";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -66,6 +68,8 @@ function App() {
             <Route path="/recruiter/jobs" element={<RecruiterJobs />} />
             <Route path="/recruiter/jobs/new" element={<RecruiterJobNew />} />
             <Route path="/recruiter/jobs/:id/edit" element={<RecruiterJobEdit />} />
+            <Route path="/recruiter/jobs/:id/applicants" element={<RecruiterApplicants />} />
+            <Route path="/recruiter/applications/:id" element={<RecruiterApplicantDetails />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={ADMIN} />}>

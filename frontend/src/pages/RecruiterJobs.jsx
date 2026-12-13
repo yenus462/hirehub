@@ -61,6 +61,11 @@ function JobRow({ job, busy, onPublish, onClose, onDelete }) {
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
+        {job.status !== "DRAFT" && (
+          <ButtonLink to={"/recruiter/jobs/" + job.id + "/applicants"} size="sm">
+            Applicants ({job.applicationCount})
+          </ButtonLink>
+        )}
         {job.status !== "REMOVED" && (
           <ButtonLink to={"/recruiter/jobs/" + job.id + "/edit"} size="sm" variant="secondary">
             Edit
