@@ -6,6 +6,7 @@ import { fetchJob, fetchRelatedJobs } from "../services/jobs";
 import { TYPE_LABEL, LEVEL_LABEL, WORK_MODE_LABEL } from "../utils/jobLabels";
 import { formatSalary, formatDate, timeAgo, deadlineText } from "../utils/format";
 import Alert from "../components/Alert";
+import ApplyButton from "../components/ApplyButton";
 import Badge from "../components/Badge";
 import ButtonLink from "../components/ButtonLink";
 import CompanyLogo from "../components/CompanyLogo";
@@ -97,7 +98,8 @@ function JobDetails() {
           <Badge>{job.category.name}</Badge>
         </div>
 
-        <div className="mt-4">
+        <div className="mt-5 flex flex-wrap items-start gap-3">
+          <ApplyButton key={job.id} job={job} />
           <CopyLinkButton />
         </div>
       </header>
