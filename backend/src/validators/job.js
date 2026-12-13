@@ -1,5 +1,6 @@
 const { z } = require("zod");
 const { paginationQuery } = require("./common");
+const { skillName } = require("./skill");
 
 const JOB_TYPES = ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP", "FREELANCE"];
 const LEVELS = ["ENTRY", "JUNIOR", "MID", "SENIOR", "LEAD"];
@@ -27,12 +28,6 @@ const deadline = z
   .refine((value) => /^\d{4}-\d{2}-\d{2}(T.+)?$/.test(value) && !Number.isNaN(Date.parse(value)), "Deadline must be a date such as 2026-12-31.")
   .transform((value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T23:59:59.999Z") : new Date(value)))
   .nullish();
-
-// Letters, numbers, spaces and + # . - / & ( ) only
-const skillName = z
-  .string({ message: "Each skill must be text." })
-  .trim()
-  .regex(/^[\p{L}\p{N} +#.\-\/&()]{1,40}$/u, "Skill names may contain letters, numbers, spaces and + # . - / & ( ), up to 40 characters.");
 
 // The whole job is sent every time (PUT). The company, the poster and the status can never be set here.
 const jobBody = z
