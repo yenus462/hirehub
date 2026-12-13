@@ -25,7 +25,8 @@
     "check:seekerfiles": "node src/tests/checkSeekerFiles.js",
     "check:apply": "node src/tests/checkApply.js",
     "check:applications": "node src/tests/checkApplications.js",
-    "check:applicants": "node src/tests/checkApplicants.js"
+    "check:applicants": "node src/tests/checkApplicants.js",
+    "check:notifications": "node src/tests/checkNotifications.js"
   },
   "keywords": [],
   "author": "",
