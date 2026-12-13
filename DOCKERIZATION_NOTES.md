@@ -3,7 +3,7 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 24
+Last updated after: Task 27
 
 ## A. Project structure
 
@@ -83,7 +83,7 @@ Frontend (public by design, baked into the build by Vite):
 | Generate Prisma client | `npx prisma generate` | backend |
 | Apply migrations (production) | `npm run db:deploy` | backend |
 | Seed | `npm run db:seed` | backend |
-| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs`, `check:jobsearch`, `check:savedjobs`, `check:seekerprofile`, `check:seekerfiles`, `check:apply` | backend |
+| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs`, `check:jobsearch`, `check:savedjobs`, `check:seekerprofile`, `check:seekerfiles`, `check:apply`, `check:applications` | backend |
 
 ## G. Backend container notes
 
@@ -100,13 +100,13 @@ Frontend (public by design, baked into the build by Vite):
 - The production frontend is static files from `npm run build` (folder `dist`). Tailwind is
   compiled at build time, so the final image needs only Nginx, not Node.
 - It is a single-page app: Nginx must send every unknown path to `index.html`
-  (`try_files $uri /index.html`), or refreshing `/jobs/12`, `/companies/nile-tech-solutions` or
+  (`try_files $uri /index.html`), or refreshing `/jobs/12`, `/seeker/applications/5` or
   `/recruiter/jobs` would give a 404.
 - `VITE_API_URL` is read at build time: pass it as a Docker build argument, so a frontend image is built
   once per environment.
 - Pages guarded by `import.meta.env.DEV` (for example `/design`) disappear from the production build.
 - Login state lives in the browser (localStorage), so the frontend container keeps no state.
-- Search filters live in the browser address, so no server-side state is needed for them.
+- List filters live in the browser address, so no server-side state is needed for them.
 
 ## I. Docker preparation checklist
 
