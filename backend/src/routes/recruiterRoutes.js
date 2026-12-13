@@ -2,6 +2,7 @@ const express = require("express");
 const recruiter = require("../controllers/recruiterController");
 const jobs = require("../controllers/jobController");
 const applicants = require("../controllers/applicantController");
+const analytics = require("../controllers/recruiterAnalyticsController");
 const authenticate = require("../middleware/authenticate");
 const requireRole = require("../middleware/requireRole");
 const validate = require("../middleware/validate");
@@ -10,6 +11,7 @@ const { idParams } = require("../validators/common");
 const { companyBody, recruiterProfileBody } = require("../validators/company");
 const { jobBody, jobStatusBody, myJobsQuery } = require("../validators/job");
 const { applicantsQuery, applicantStatusBody, applicantNoteBody } = require("../validators/applicant");
+const { analyticsQuery } = require("../validators/analytics");
 
 const router = express.Router();
 
@@ -39,5 +41,8 @@ router.get("/jobs/:id/applicants", validate({ params: idParams, query: applicant
 router.get("/applications/:id", validate({ params: idParams }), applicants.getApplicant);
 router.patch("/applications/:id/status", validate({ params: idParams, body: applicantStatusBody }), applicants.updateStatus);
 router.put("/applications/:id/note", validate({ params: idParams, body: applicantNoteBody }), applicants.setNote);
+
+// ---------- Numbers for the dashboard ----------
+router.get("/analytics", validate({ query: analyticsQuery }), analytics.getOverview);
 
 module.exports = router;
