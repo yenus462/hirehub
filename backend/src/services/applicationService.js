@@ -1,5 +1,7 @@
+const { ApplicationStatus } = require("@prisma/client");
 const prisma = require("../config/prisma");
 const AppError = require("../utils/AppError");
+const { toSkipTake, buildPagination } = require("../utils/pagination");
 const { VISIBLE_STATUSES, isAccepting } = require("./publicJobService");
 const { getCompleteness } = require("./seekerProfileService");
 
@@ -12,7 +14,8 @@ const DECIDED_WORD = { SELECTED: "selected", HIRED: "hired", REJECTED: "rejected
 
 const ALREADY_APPLIED = "You have already applied to this job.";
 
-// What an application looks like when sent to the seeker
+// What an application looks like when sent to the seeker.
+// The recruiter's private note is NOT in this list, so a seeker can never read it.
 const applicationSelect = {
   id: true,
   status: true,
@@ -33,7 +36,11 @@ const applicationSelect = {
 };
 
 function shapeApplication(application) {
-  return { ...application, job: { ...application.job, acceptingApplications: isAccepting(application.job) } };
+  return {
+    ...application,
+    canWithdraw: WITHDRAWABLE.includes(application.status),
+    job: { ...application.job, acceptingApplications: isAccepting(application.job) },
+  };
 }
 
 async function getOwnApplication(seekerId, applicationId) {
@@ -44,6 +51,54 @@ async function getOwnApplication(seekerId, applicationId) {
   if (!application) throw new AppError("Application not found.", 404);
   return shapeApplication(application);
 }
+
+// ---------- Tracking ----------
+
+// My applications, newest first, with a count for every status (the counts ignore the filters)
+async function listMine(seekerId, { status, search, page, pageSize }) {
+  const where = { seekerId };
+  if (status) where.status = status;
+  if (search) {
+    where.job = {
+      OR: [
+        { title: { contains: search, mode: "insensitive" } },
+        { company: { name: { contains: search, mode: "insensitive" } } },
+      ],
+    };
+  }
+
+  const [total, rows] = await prisma.$transaction([
+    prisma.application.count({ where }),
+    prisma.application.findMany({
+      where,
+      orderBy: [{ appliedAt: "desc" }, { id: "desc" }],
+      ...toSkipTake(page, pageSize),
+      select: applicationSelect,
+    }),
+  ]);
+
+  const grouped = await prisma.application.groupBy({ by: ["status"], where: { seekerId }, _count: { _all: true } });
+  const counts = { ALL: 0 };
+  for (const name of Object.values(ApplicationStatus)) counts[name] = 0;
+  for (const row of grouped) {
+    counts[row.status] = row._count._all;
+    counts.ALL += row._count._all;
+  }
+
+  return { applications: rows.map(shapeApplication), counts, pagination: buildPagination(page, pageSize, total) };
+}
+
+// My application for one job, or null. A missing application is not an error.
+async function getForJob(seekerId, jobId) {
+  const application = await prisma.application.findUnique({
+    where: { jobId_seekerId: { jobId, seekerId } },
+    select: { id: true, status: true, appliedAt: true, updatedAt: true },
+  });
+  if (!application) return null;
+  return { ...application, canWithdraw: WITHDRAWABLE.includes(application.status) };
+}
+
+// ---------- Applying and withdrawing ----------
 
 // One notification for every recruiter of the company that owns the job
 async function recruiterNotifications(companyId, jobId, type, title, message) {
@@ -154,4 +209,14 @@ async function withdraw(seeker, applicationId) {
   return getOwnApplication(seeker.id, application.id);
 }
 
-module.exports = { MIN_PROFILE_PERCENT, WITHDRAWABLE, applicationSelect, shapeApplication, getOwnApplication, apply, withdraw };
+module.exports = {
+  MIN_PROFILE_PERCENT,
+  WITHDRAWABLE,
+  applicationSelect,
+  shapeApplication,
+  getOwnApplication,
+  listMine,
+  getForJob,
+  apply,
+  withdraw,
+};
