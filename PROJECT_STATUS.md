@@ -1,25 +1,21 @@
 # HireHub project status
 
-Last updated after: Task 21
+Last updated after: Task 24
 
 ## Progress
 
 | Stage | Phase | Tasks | State |
 |---|---|---|---|
-| 1 Foundation | 1 Setup | T1 Structure, T2 Environment, T3 Git | Done |
-| 1 Foundation | 2 Backend core | T4 Errors and validation, T5 Database, T6 Seed and versions | Done |
-| 2 Auth and frontend base | 3 Auth API | T7 Register and login, T8 Authenticate and roles, T9 Profile and account status | Done |
-| 2 Auth and frontend base | 4 Frontend base | T10 Design system, T11 API layer and route guards, T12 Login and register pages | Done |
-| 3 Companies and jobs | 5 API | T13 File upload service, T14 Company and recruiter profile, T15 Job CRUD for recruiters | Done |
-| 3 Companies and jobs | 6 Search and pages | T16 Public job search API, T17 Saved jobs and similar jobs API, T18 Job listing page | Done |
-| 3 Companies and jobs | 6 Search and pages | T19 Job details and saved jobs pages, T20 Recruiter job pages, T21 Company pages | Done |
-| 4 Seekers and applications | 7 Seeker API | T22 Seeker profile, education, experience, skills | Next |
-| 4 Seekers and applications | 7 Seeker API | T23 Photo and CV upload | Next |
-| 4 Seekers and applications | 7 Seeker API | T24 Apply with duplicate protection, and withdraw | Next |
+| 1 Foundation | 1 Setup, 2 Backend core | T1 to T6 | Done |
+| 2 Auth and frontend base | 3 Auth API, 4 Frontend base | T7 to T12 | Done |
+| 3 Companies and jobs | 5 API, 6 Search and pages | T13 to T21 | Done |
+| 4 Seekers and applications | 7 Seeker API | T22 Seeker profile API, T23 Photo and CV upload, T24 Apply and withdraw | Done |
+| 4 Seekers and applications | 8 Tracking and pages | T25 Application tracking API | Next |
+| 4 Seekers and applications | 8 Tracking and pages | T26 Profile builder pages | Next |
+| 4 Seekers and applications | 8 Tracking and pages | T27 Apply and tracking pages | Next |
 
 ## Remaining roadmap
 
-- Stage 4: T25 application tracking API; T26 profile builder pages; T27 apply and tracking pages (including the Apply button on the job page).
 - Stage 5, recruiter pipeline: T28 applicant list and status pipeline API; T29 notifications API; T30 recruiter analytics API; T31 recruiter dashboard; T32 applicants and candidate pages; T33 notifications UI.
 - Stage 6, admin and recommendations: T34 admin users and companies API; T35 admin jobs, categories and statistics API; T36 job recommendations API; T37 admin pages; T38 recommendations UI and polish; T39 empty, error and loading states review.
 - Stage 7, quality: T40 automatic API checks and Postman collection; T41 security review; T42 responsive and accessibility pass.
@@ -35,14 +31,16 @@ Last updated after: Task 21
         src/
           config/ env.js  prisma.js
           controllers/ auth account recruiter company job referenceController publicJob savedJob
-          services/ auth account storage company job publicJob savedJob relatedJob
-          routes/ auth admin recruiter company job savedJob reference
+                       seeker seekerFile application
+          services/ auth account storage company job skill publicJob savedJob relatedJob
+                    seekerProfile seekerFile application
+          routes/ auth admin recruiter seeker application company job savedJob reference
                   roleCheckRoutes + uploadCheckRoutes (development only)
           middleware/ errorHandler validate rateLimiters authenticate optionalAuthenticate requireRole upload
-          validators/ common auth company job jobSearch
-          utils/ AppError pagination token publicUser slug fileSignature
-          tests/ helpers + checkFoundation checkDatabase checkAuth checkAccess checkAccount
-                 checkUploads checkCompany checkJobs checkJobSearch checkSavedJobs
+          validators/ common auth company job jobSearch skill seeker application
+          utils/ AppError pagination token publicUser slug fileSignature fileName profileCompleteness
+          tests/ helpers + checkFoundation checkDatabase checkAuth checkAccess checkAccount checkUploads
+                 checkCompany checkJobs checkJobSearch checkSavedJobs checkSeekerProfile checkSeekerFiles checkApply
           app.js  server.js
         .env.example  package.json
       frontend/
@@ -54,7 +52,7 @@ Last updated after: Task 21
           layouts/ MainLayout AuthLayout
           pages/ Home Jobs JobDetails Companies CompanyDetails SavedJobs RecruiterJobs RecruiterJobNew
                  RecruiterJobEdit RecruiterCompany Login Register NotFound DashboardPlaceholder DesignPreview (dev only)
-          context/ authContext AuthProvider   hooks/ useAuth usePageTitle useFetch
+          context/  hooks/ useAuth usePageTitle useFetch
           services/ api auth jobs companies recruiter skills   schemas/ auth job company
           utils/ cx buttonClasses tokenStorage roles errors jobLabels format jobStatus formErrors navLinks
           App.jsx  main.jsx  index.css
@@ -67,21 +65,26 @@ Last updated after: Task 21
 - Backend layers: routes, then validation (Zod), then controllers, then services, then Prisma.
 - Every error answers in one shape: `{ "error": { "message", "details?" } }`.
 - Authentication is a stateless JWT (HS256 only). The database decides who a user is on every request.
-- `optionalAuthenticate` is used on public pages. A missing or bad token, or a suspended account, means "visitor".
+- `optionalAuthenticate` is used on public pages. A bad token or a suspended account means "visitor".
 - Files are stored on Cloudinary. Uploads stay in memory and the real file type is read from the first bytes.
-- Recruiters reach "my company" through addresses with no id. A recruiter has at most one company.
+  Photos: JPG, PNG or WebP up to 2 MB. CVs: PDF up to 5 MB. Uploads have their own stricter rate limit.
+- Cloudinary file addresses are public to anyone who has the link (random names, not private).
+  Signed expiring links are a possible improvement for the security review (Task 41).
+- Zod 4 rule: an object-level check (`refine`, `superRefine`) still runs when a field refine failed, and a
+  failed field can still be plain text. Object-level checks must test each value before using it.
+- Seekers reach their own data through addresses with no profile id (`/api/seeker/...`). Education and
+  experience entries are found by id AND owner in one query, so someone else's entry is "not found".
+- The profile row is locked (`SELECT ... FOR UPDATE`) inside a transaction when adding entries and replacing
+  skills, so limits (10 education, 15 experience, 30 skills) stay exact under simultaneous requests.
+- Profile completeness (0 to 100): headline 10, bio 10, location 5, phone 5, photo 15, CV 20, education 10,
+  experience 10, at least 3 skills 15. Applying needs at least 30%.
+- Replacing a photo or CV is a compare-and-swap on the stored address. The losing upload is deleted again.
+- One application per seeker per job, enforced by a database unique rule. Re-applying after withdrawing
+  revives the same row. SELECTED, HIRED and REJECTED applications cannot be withdrawn or re-applied.
+- Applying and withdrawing create notifications for every recruiter of the job's company, in the same transaction.
 - Jobs: DRAFT to OPEN to CLOSED, and CLOSED back to OPEN. REMOVED is set only by an administrator.
-- Public means open: the public list shows only OPEN jobs whose deadline has not passed. A CLOSED or expired
-  job can still be opened by its address and says `acceptingApplications: false`. DRAFT and REMOVED give 404.
-- Search runs inside PostgreSQL. Every search word must match title, description, location, company, category or skill.
-- Saved jobs are idempotent and race-safe through a database unique rule.
-- Frontend: the address bar holds the search state (`/jobs?type=FULL_TIME&sort=salary&page=2`).
-- The save heart is shown to seekers only. A visitor who clicks it is sent to log in.
-- Frontend forms use React Hook Form with Zod for instant feedback. The server checks everything again, and
-  server field errors are attached to the right input (`utils/formErrors.js`).
-- Confirmation windows use the native `<dialog>` element (`ConfirmDialog`).
-- Navbar links come from one file, `utils/navLinks.js`. Company names link through `CompanyName.jsx`.
-- The job page has no Apply button yet. It arrives in Task 27, after the application API (Task 24).
+- Frontend: the address bar holds the search state. Forms use React Hook Form with Zod for instant feedback;
+  the server checks everything again and its field errors are attached to the right input.
 
 ## Database
 
@@ -100,7 +103,7 @@ Seed: 3 users, 11 categories, 30 skills, 1 company, 5 jobs.
 
 Backend: NODE_ENV, PORT, CLIENT_URL, DATABASE_URL, JWT_SECRET (required, 32+ characters), JWT_EXPIRES_IN,
 ADMIN_PASSWORD, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET (optional),
-API_RATE_LIMIT, AUTH_RATE_LIMIT. Frontend: VITE_API_URL.
+API_RATE_LIMIT, AUTH_RATE_LIMIT, UPLOAD_RATE_LIMIT. Frontend: VITE_API_URL.
 
 ## API endpoints implemented
 
@@ -122,6 +125,13 @@ API_RATE_LIMIT, AUTH_RATE_LIMIT. Frontend: VITE_API_URL.
 | GET | `/api/jobs`, `/api/jobs/:id`, `/api/jobs/:id/related` | public | search, details, similar jobs |
 | GET | `/api/saved-jobs` | SEEKER | my saved jobs |
 | PUT, DELETE | `/api/saved-jobs/:id` | SEEKER | save or unsave a job |
+| GET, PUT | `/api/seeker/profile` | SEEKER | my profile with completeness |
+| POST | `/api/seeker/education`, `/api/seeker/experience` | SEEKER | add an entry |
+| PUT, DELETE | `/api/seeker/education/:id`, `/api/seeker/experience/:id` | SEEKER | edit or delete an entry |
+| PUT | `/api/seeker/skills` | SEEKER | replace my skills |
+| POST, DELETE | `/api/seeker/photo`, `/api/seeker/cv` | SEEKER | upload, replace or remove a file |
+| POST | `/api/applications` | SEEKER | apply for a job |
+| POST | `/api/applications/:id/withdraw` | SEEKER | withdraw an application |
 
 Development-only: `/api/_check/*` (role and upload test routes), not mounted in production.
 
@@ -134,7 +144,8 @@ Development-only: `/api/_check/*` (role and upload test routes), not mounted in 
 ## npm scripts (backend)
 
 start, dev, db:migrate, db:deploy, db:seed, db:studio, check:foundation, check:database, check:auth,
-check:access, check:account, check:uploads, check:company, check:jobs, check:jobsearch, check:savedjobs
+check:access, check:account, check:uploads, check:company, check:jobs, check:jobsearch, check:savedjobs,
+check:seekerprofile, check:seekerfiles, check:apply
 
 ## Known limits
 
@@ -148,4 +159,4 @@ None.
 
 ## Next three tasks
 
-T22 Seeker profile API, T23 Photo and CV upload, T24 Apply and withdraw.
+T25 Application tracking API, T26 Profile builder pages, T27 Apply and tracking pages.

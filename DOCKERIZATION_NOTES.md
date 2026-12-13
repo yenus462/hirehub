@@ -3,7 +3,7 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 21
+Last updated after: Task 24
 
 ## A. Project structure
 
@@ -31,7 +31,7 @@ Backend (read by the server, never exposed to the browser):
 | JWT_EXPIRES_IN | token lifetime, for example 7d | |
 | ADMIN_PASSWORD | used only by the seed script | secret |
 | CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET | file storage | optional: without them uploads answer 503. API key and secret are secrets |
-| API_RATE_LIMIT, AUTH_RATE_LIMIT | optional limits | leave unset in production (defaults 300 and 10) |
+| API_RATE_LIMIT, AUTH_RATE_LIMIT, UPLOAD_RATE_LIMIT | optional limits | leave unset in production (defaults 300, 10 and 20 per 15 minutes) |
 
 Frontend (public by design, baked into the build by Vite):
 
@@ -50,6 +50,8 @@ Frontend (public by design, baked into the build by Vite):
 - Persistence: the database container needs a named volume on PostgreSQL's data folder.
 - Connection needs: DATABASE_URL reachable from the backend container, and the database healthy
   before the backend starts (health check with `pg_isready`).
+- Correctness rules live in the database, so several backend containers stay correct: unique rules for
+  applications and saved jobs, and row locks (`SELECT ... FOR UPDATE` on SeekerProfile) for profile limits.
 - Job search uses case-insensitive `contains` queries. Indexes on Job (status, createdAt) exist.
 
 ## E. Communication
@@ -65,8 +67,8 @@ Frontend (public by design, baked into the build by Vite):
 - The backend allows only `CLIENT_URL` through CORS.
 - The backend reaches PostgreSQL by the service name through the Compose network.
 - The backend reaches Cloudinary over the internet, so the container needs outbound HTTPS.
-- Company logos are loaded by the visitor's browser straight from `https://res.cloudinary.com`. If a proxy
-  ever adds a Content-Security-Policy, `img-src` must allow that host.
+- Logos and profile photos are loaded by the visitor's browser straight from `https://res.cloudinary.com`.
+  If a proxy ever adds a Content-Security-Policy, `img-src` must allow that host.
 - Authentication is stateless (JWT), so several backend containers can share one database.
 - No `localhost` address is hardcoded in source code, only in example environment files.
 
@@ -81,16 +83,17 @@ Frontend (public by design, baked into the build by Vite):
 | Generate Prisma client | `npx prisma generate` | backend |
 | Apply migrations (production) | `npm run db:deploy` | backend |
 | Seed | `npm run db:seed` | backend |
-| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs`, `check:jobsearch`, `check:savedjobs` | backend |
+| API checks (server must run) | `npm run check:foundation`, `check:database`, `check:auth`, `check:access`, `check:account`, `check:uploads`, `check:company`, `check:jobs`, `check:jobsearch`, `check:savedjobs`, `check:seekerprofile`, `check:seekerfiles`, `check:apply` | backend |
 
 ## G. Backend container notes
 
 - Uploads stay in memory and go straight to Cloudinary, so the container disk is never written to.
-- Request size limits live in the app: 10 KB JSON (64 KB for `/api/recruiter`), 2 MB images, 5 MB PDFs.
+- Request size limits live in the app: 10 KB JSON (64 KB for `/api/recruiter`, `/api/seeker` and
+  `/api/applications`), 2 MB images, 5 MB PDFs.
 - If Nginx or another proxy ever sits in front of the API, set `client_max_body_size` to at least 6 MB.
-  Its default of 1 MB would block logo and CV uploads.
+  Its default of 1 MB would block logo, photo and CV uploads.
 - The Prisma client must be generated during the image build (`npx prisma generate`), and before the server
-  starts, because the job search validators read the Prisma enums at startup.
+  starts, because several validators read the Prisma enums at startup.
 
 ## H. Frontend container notes
 
