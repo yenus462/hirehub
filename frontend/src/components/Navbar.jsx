@@ -4,6 +4,7 @@ import Logo from "./Logo";
 import Button from "./Button";
 import ButtonLink from "./ButtonLink";
 import Badge from "./Badge";
+import NotificationBell from "./NotificationBell";
 import { useAuth } from "../hooks/useAuth";
 import { homeFor, ROLE_LABEL } from "../utils/roles";
 import { navLinksFor } from "../utils/navLinks";
@@ -78,6 +79,7 @@ function Navbar() {
 
           {user && (
             <div className="flex items-center gap-3 md:ml-2 md:border-l md:border-slate-200 md:pl-4">
+              <NotificationBell onNavigate={closeMenu} />
               <div className="min-w-0">
                 <p className="max-w-40 truncate text-sm font-semibold text-slate-900">{user.name}</p>
                 <Badge tone="brand">{ROLE_LABEL[user.role]}</Badge>
