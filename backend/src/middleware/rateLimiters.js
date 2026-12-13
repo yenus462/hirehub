@@ -10,7 +10,7 @@ const apiLimiter = rateLimit({
   message: { error: { message: "Too many requests. Please try again later." } },
 });
 
-// Strict limit for login and register (used from Task 7)
+// Strict limit for login and register
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: env.authRateLimit,
@@ -19,4 +19,13 @@ const authLimiter = rateLimit({
   message: { error: { message: "Too many login attempts. Please try again in 15 minutes." } },
 });
 
-module.exports = { apiLimiter, authLimiter };
+// Strict limit for file uploads: free file storage is small, so one visitor cannot fill it
+const uploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.uploadRateLimit,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: { message: "Too many uploads. Please try again in 15 minutes." } },
+});
+
+module.exports = { apiLimiter, authLimiter, uploadLimiter };

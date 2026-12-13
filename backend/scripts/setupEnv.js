@@ -45,6 +45,7 @@ async function main() {
   // Local testing only. Production leaves these out and uses the safe defaults.
   if (!keys.has("API_RATE_LIMIT")) additions.push('API_RATE_LIMIT="5000"');
   if (!keys.has("AUTH_RATE_LIMIT")) additions.push('AUTH_RATE_LIMIT="100"');
+  if (!keys.has("UPLOAD_RATE_LIMIT")) additions.push('UPLOAD_RATE_LIMIT="1000"');
 
   // Cloudinary (file storage). Optional: answer n to skip.
   const cloudKeys = ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"];

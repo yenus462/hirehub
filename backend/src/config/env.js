@@ -32,6 +32,7 @@ const env = {
   // Requests allowed per 15 minutes per visitor. Production keeps the defaults.
   apiRateLimit: Number(process.env.API_RATE_LIMIT) || 300,
   authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 10,
+  uploadRateLimit: Number(process.env.UPLOAD_RATE_LIMIT) || 20,
 };
 
 module.exports = env;
