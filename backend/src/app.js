@@ -9,6 +9,7 @@ const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const recruiterRoutes = require("./routes/recruiterRoutes");
 const seekerRoutes = require("./routes/seekerRoutes");
+const applicationRoutes = require("./routes/applicationRoutes");
 const companyRoutes = require("./routes/companyRoutes");
 const jobRoutes = require("./routes/jobRoutes");
 const savedJobRoutes = require("./routes/savedJobRoutes");
@@ -27,9 +28,9 @@ app.use(helmet());
 // Only our frontend may call this API from a browser
 app.use(cors({ origin: env.clientUrl }));
 
-// Recruiter and seeker pages send longer text (job descriptions, profile texts), so they get a larger
-// JSON limit. This MUST come before the general parser: once a body has been read, the next parser skips it.
-app.use(["/api/recruiter", "/api/seeker"], express.json({ limit: "64kb" }));
+// Pages with longer text (job descriptions, profile texts, cover letters) get a larger JSON limit.
+// This MUST come before the general parser: once a body has been read, the next parser skips it.
+app.use(["/api/recruiter", "/api/seeker", "/api/applications"], express.json({ limit: "64kb" }));
 
 // Everything else: small JSON bodies only
 app.use(express.json({ limit: "10kb" }));
@@ -55,6 +56,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/recruiter", recruiterRoutes);
 app.use("/api/seeker", seekerRoutes);
+app.use("/api/applications", applicationRoutes);
 app.use("/api/companies", companyRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/saved-jobs", savedJobRoutes);
