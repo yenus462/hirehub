@@ -1,5 +1,7 @@
 // Checks that the seed worked and that the database enforces our rules.
-// It creates temporary rows and removes them. Run the seed first (npm run db:seed).
+// It creates a temporary seeker and removes it again, so data you create while using the app
+// (applications, saved jobs, registered users) never breaks this check and is never touched by it.
+// Run the seed first (npm run db:seed).
 // Usage:  npm run check:database
 
 const prisma = require("../config/prisma");
@@ -27,72 +29,101 @@ async function errorCodeOf(action) {
   }
 }
 
+const SEEDED_TITLES = [
+  "Frontend Developer",
+  "Backend Developer (Node.js)",
+  "UI/UX Designer",
+  "Digital Marketing Intern",
+  "Customer Support Specialist",
+];
+
 async function main() {
-  // ---------- Seed data ----------
-  const roles = await prisma.user.groupBy({ by: ["role"], _count: { _all: true } });
-  const byRole = Object.fromEntries(roles.map((r) => [r.role, r._count._all]));
-  check("one admin, one recruiter and one seeker exist", byRole.ADMIN === 1 && byRole.RECRUITER === 1 && byRole.SEEKER === 1, JSON.stringify(byRole));
+  const id = Date.now();
+  let temp = null;
 
-  const users = await prisma.user.findMany({ select: { passwordHash: true } });
-  check("every password is stored as a bcrypt hash", users.every((u) => u.passwordHash.startsWith("$2")));
+  try {
+    // ---------- Seed data ----------
+    const demoEmails = ["admin@hirehub.com", "recruiter@example.com", "seeker@example.com"];
+    const accounts = await prisma.user.findMany({
+      where: { email: { in: demoEmails } },
+      select: { email: true, role: true, passwordHash: true, seekerProfile: { select: { id: true } } },
+    });
+    const roleOf = Object.fromEntries(accounts.map((account) => [account.email, account.role]));
+    check(
+      "the admin, recruiter and seeker demo accounts exist with the right roles",
+      roleOf["admin@hirehub.com"] === "ADMIN" && roleOf["recruiter@example.com"] === "RECRUITER" && roleOf["seeker@example.com"] === "SEEKER",
+      JSON.stringify(roleOf)
+    );
+    check("their passwords are stored as bcrypt hashes", accounts.length === 3 && accounts.every((account) => account.passwordHash.startsWith("$2")));
 
-  check("11 job categories exist", (await prisma.jobCategory.count()) === 11);
-  check("30 skills exist", (await prisma.skill.count()) === 30);
+    check("at least 11 job categories exist", (await prisma.jobCategory.count()) >= 11);
+    check("at least 30 skills exist", (await prisma.skill.count()) >= 30);
 
-  const jobs = await prisma.job.findMany({ include: { skills: true } });
-  check("5 jobs exist and all are OPEN", jobs.length === 5 && jobs.every((j) => j.status === "OPEN"));
-  check("every job has at least one skill", jobs.every((j) => j.skills.length > 0));
-  check("every job has a salary range with min not above max", jobs.every((j) => j.salaryMin <= j.salaryMax));
+    const company = await prisma.company.findUnique({ where: { slug: "nile-tech-solutions" }, select: { id: true } });
+    const jobs = company
+      ? await prisma.job.findMany({ where: { companyId: company.id, title: { in: SEEDED_TITLES } }, include: { skills: true } })
+      : [];
+    check("the 5 seeded jobs exist", jobs.length === 5, "found " + jobs.length);
+    if (jobs.length === 0) throw new Error("The seed data is missing. Run: npm run db:seed");
 
-  const seekerUser = await prisma.user.findUnique({
-    where: { email: "seeker@example.com" },
-    include: { seekerProfile: { include: { education: true, experiences: true, skills: true } } },
-  });
-  const profile = seekerUser && seekerUser.seekerProfile;
-  check("the demo seeker has a profile with education, experience and skills", profile && profile.education.length === 1 && profile.experiences.length === 1 && profile.skills.length === 6);
+    check("every seeded job has at least one skill", jobs.every((job) => job.skills.length > 0));
+    check("every seeded job has a salary range with min not above max", jobs.every((job) => job.salaryMin != null && job.salaryMax != null && job.salaryMin <= job.salaryMax));
 
-  // ---------- Database rules ----------
-  const job = jobs[0];
-  const seeker = seekerUser;
+    const seeker = accounts.find((account) => account.email === "seeker@example.com");
+    check("the demo seeker has a profile", Boolean(seeker && seeker.seekerProfile));
 
-  check("a duplicate email is refused (P2002)", (await errorCodeOf(() =>
-    prisma.user.create({ data: { name: "Copy", email: "seeker@example.com", passwordHash: "x", role: "SEEKER" } })
-  )) === "P2002");
+    // ---------- Database rules, tested with a temporary seeker ----------
+    temp = await prisma.user.create({ data: { name: "Database Check", email: "dbcheck-" + id + "@example.com", passwordHash: "x", role: "SEEKER" } });
+    const job = jobs[0];
 
-  const first = await prisma.application.create({ data: { jobId: job.id, seekerId: seeker.id, coverLetter: "Check script" } });
-  check("a first application is accepted", Boolean(first));
+    check("a duplicate email is refused (P2002)", (await errorCodeOf(() =>
+      prisma.user.create({ data: { name: "Copy", email: "seeker@example.com", passwordHash: "x", role: "SEEKER" } })
+    )) === "P2002");
 
-  check("a second application to the same job is refused (P2002)", (await errorCodeOf(() =>
-    prisma.application.create({ data: { jobId: job.id, seekerId: seeker.id } })
-  )) === "P2002");
+    const first = await prisma.application.create({ data: { jobId: job.id, seekerId: temp.id, coverLetter: "Check script" } });
+    check("a first application is accepted", Boolean(first));
 
-  check("a job that has applications cannot be deleted (P2003)", (await errorCodeOf(() =>
-    prisma.job.delete({ where: { id: job.id } })
-  )) === "P2003");
+    check("a second application to the same job is refused (P2002)", (await errorCodeOf(() =>
+      prisma.application.create({ data: { jobId: job.id, seekerId: temp.id } })
+    )) === "P2002");
 
-  const racing = await Promise.all(
-    Array.from({ length: 5 }, () =>
-      errorCodeOf(() => prisma.savedJob.create({ data: { seekerId: seeker.id, jobId: job.id } }))
-    )
-  );
-  check("5 simultaneous saves of one job create exactly one row", racing.filter((c) => c === null).length === 1, racing.join(","));
+    check("a job that has applications cannot be deleted (P2003)", (await errorCodeOf(() =>
+      prisma.job.delete({ where: { id: job.id } })
+    )) === "P2003");
 
-  check("a company that has jobs cannot be deleted (P2003)", (await errorCodeOf(() =>
-    prisma.company.delete({ where: { id: job.companyId } })
-  )) === "P2003");
+    const racing = await Promise.all(
+      Array.from({ length: 5 }, () => errorCodeOf(() => prisma.savedJob.create({ data: { seekerId: temp.id, jobId: job.id } })))
+    );
+    check("5 simultaneous saves of one job create exactly one row", racing.filter((code) => code === null).length === 1, racing.join(","));
 
-  // ---------- Clean up the temporary rows ----------
-  await prisma.application.delete({ where: { id: first.id } });
-  await prisma.savedJob.deleteMany({ where: { seekerId: seeker.id, jobId: job.id } });
-  check("cleanup left no applications behind", (await prisma.application.count()) === 0);
+    check("a company that has jobs cannot be deleted (P2003)", (await errorCodeOf(() =>
+      prisma.company.delete({ where: { id: job.companyId } })
+    )) === "P2003");
+
+    // ---------- Clean up the temporary rows, then prove nothing was left behind ----------
+    await prisma.savedJob.deleteMany({ where: { seekerId: temp.id } });
+    await prisma.application.deleteMany({ where: { seekerId: temp.id } });
+    const leftovers = (await prisma.application.count({ where: { seekerId: temp.id } })) + (await prisma.savedJob.count({ where: { seekerId: temp.id } }));
+    check("cleanup left nothing of the temporary seeker behind", leftovers === 0);
+  } finally {
+    // Runs even when a check crashes, so the temporary seeker never stays in your database
+    if (temp) {
+      await prisma.savedJob.deleteMany({ where: { seekerId: temp.id } });
+      await prisma.application.deleteMany({ where: { seekerId: temp.id } });
+      await prisma.user.deleteMany({ where: { id: temp.id } });
+    }
+  }
 
   console.log("\nResult: " + passed + " passed, " + failed + " failed");
-  await prisma.$disconnect();
-  process.exit(failed === 0 ? 0 : 1);
+  return failed === 0 ? 0 : 1;
 }
 
-main().catch(async (error) => {
-  console.error("Could not run the checks:", error.message);
-  await prisma.$disconnect();
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error("Could not run the checks:", error.message);
+    return 1;
+  })
+  .then(async (code) => {
+    await prisma.$disconnect();
+    process.exit(code);
+  });
