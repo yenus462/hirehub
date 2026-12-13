@@ -1,6 +1,7 @@
 const express = require("express");
 const recruiter = require("../controllers/recruiterController");
 const jobs = require("../controllers/jobController");
+const applicants = require("../controllers/applicantController");
 const authenticate = require("../middleware/authenticate");
 const requireRole = require("../middleware/requireRole");
 const validate = require("../middleware/validate");
@@ -8,6 +9,7 @@ const { uploadSingle } = require("../middleware/upload");
 const { idParams } = require("../validators/common");
 const { companyBody, recruiterProfileBody } = require("../validators/company");
 const { jobBody, jobStatusBody, myJobsQuery } = require("../validators/job");
+const { applicantsQuery, applicantStatusBody, applicantNoteBody } = require("../validators/applicant");
 
 const router = express.Router();
 
@@ -31,5 +33,11 @@ router.get("/jobs/:id", validate({ params: idParams }), jobs.getMyJob);
 router.put("/jobs/:id", validate({ params: idParams, body: jobBody }), jobs.updateJob);
 router.patch("/jobs/:id/status", validate({ params: idParams, body: jobStatusBody }), jobs.changeStatus);
 router.delete("/jobs/:id", validate({ params: idParams }), jobs.deleteJob);
+
+// ---------- Applicants and the hiring pipeline ----------
+router.get("/jobs/:id/applicants", validate({ params: idParams, query: applicantsQuery }), applicants.listApplicants);
+router.get("/applications/:id", validate({ params: idParams }), applicants.getApplicant);
+router.patch("/applications/:id/status", validate({ params: idParams, body: applicantStatusBody }), applicants.updateStatus);
+router.put("/applications/:id/note", validate({ params: idParams, body: applicantNoteBody }), applicants.setNote);
 
 module.exports = router;
