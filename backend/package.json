@@ -21,7 +21,8 @@
     "check:jobs": "node src/tests/checkJobs.js",
     "check:jobsearch": "node src/tests/checkJobSearch.js",
     "check:savedjobs": "node src/tests/checkSavedJobs.js",
-    "check:seekerprofile": "node src/tests/checkSeekerProfile.js"
+    "check:seekerprofile": "node src/tests/checkSeekerProfile.js",
+    "check:seekerfiles": "node src/tests/checkSeekerFiles.js"
   },
   "keywords": [],
   "author": "",
