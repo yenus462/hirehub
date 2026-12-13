@@ -14,6 +14,7 @@ import SeekerProfile from "./pages/SeekerProfile";
 import SeekerApplications from "./pages/SeekerApplications";
 import SeekerApplicationDetails from "./pages/SeekerApplicationDetails";
 import SavedJobs from "./pages/SavedJobs";
+import RecruiterDashboard from "./pages/RecruiterDashboard";
 import RecruiterJobs from "./pages/RecruiterJobs";
 import RecruiterJobNew from "./pages/RecruiterJobNew";
 import RecruiterJobEdit from "./pages/RecruiterJobEdit";
@@ -27,12 +28,6 @@ import DesignPreview from "./pages/DesignPreview";
 const SEEKER = ["SEEKER"];
 const RECRUITER = ["RECRUITER"];
 const ADMIN = ["ADMIN"];
-
-const RECRUITER_LINKS = [
-  { to: "/recruiter/jobs", label: "Manage my jobs" },
-  { to: "/recruiter/jobs/new", label: "Post a new job" },
-  { to: "/recruiter/company", label: "Company profile" },
-];
 
 function App() {
   return (
@@ -66,7 +61,7 @@ function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={RECRUITER} />}>
-            <Route path="/recruiter" element={<DashboardPlaceholder title="Recruiter dashboard" links={RECRUITER_LINKS} />} />
+            <Route path="/recruiter" element={<RecruiterDashboard />} />
             <Route path="/recruiter/company" element={<RecruiterCompany />} />
             <Route path="/recruiter/jobs" element={<RecruiterJobs />} />
             <Route path="/recruiter/jobs/new" element={<RecruiterJobNew />} />
