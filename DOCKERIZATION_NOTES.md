@@ -3,7 +3,7 @@
 This file records everything needed to containerize HireHub later without rediscovering the
 architecture. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 30
+Last updated after: Task 33
 
 ## A. Project structure
 
@@ -55,8 +55,7 @@ Frontend (public by design, baked into the build by Vite):
   applications and saved jobs, row locks (`SELECT ... FOR UPDATE` on SeekerProfile) for profile limits, and
   guarded updates (`WHERE status = ...`) for the hiring pipeline, withdrawals and job publishing.
 - Dates for statistics are computed in UTC inside the code, so the container's time zone does not matter.
-- Job search uses case-insensitive `contains` queries. Indexes on Job (status, createdAt) and on
-  Application (seekerId) and (jobId, status) exist.
+- Indexes exist on Job (status, createdAt) and on Application (seekerId) and (jobId, status).
 
 ## E. Communication
 
@@ -104,9 +103,11 @@ Frontend (public by design, baked into the build by Vite):
 
 - The production frontend is static files from `npm run build` (folder `dist`). Tailwind is
   compiled at build time, so the final image needs only Nginx, not Node.
+- The chart library is a separate JavaScript file (loaded only on the recruiter dashboard). It is a static
+  file like the others, so nothing changes for Nginx.
 - It is a single-page app: Nginx must send every unknown path to `index.html`
-  (`try_files $uri /index.html`), or refreshing `/jobs/12`, `/seeker/applications/5` or
-  `/recruiter/jobs` would give a 404.
+  (`try_files $uri /index.html`), or refreshing `/jobs/12`, `/seeker/applications/5`, `/recruiter/jobs` or
+  `/notifications` would give a 404.
 - `VITE_API_URL` is read at build time: pass it as a Docker build argument, so a frontend image is built
   once per environment.
 - Pages guarded by `import.meta.env.DEV` (for example `/design`) disappear from the production build.

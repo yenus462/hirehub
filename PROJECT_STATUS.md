@@ -1,6 +1,6 @@
 # HireHub project status
 
-Last updated after: Task 30
+Last updated after: Task 33
 
 ## Progress
 
@@ -10,17 +10,33 @@ Last updated after: Task 30
 | 2 Auth and frontend base | 3 Auth API, 4 Frontend base | T7 to T12 | Done |
 | 3 Companies and jobs | 5 API, 6 Search and pages | T13 to T21 | Done |
 | 4 Seekers and applications | 7 Seeker API, 8 Tracking and pages | T22 to T27 | Done |
-| 5 Recruiter pipeline | 9 Pipeline API | T28 Applicant list and status pipeline, T29 Notifications API, T30 Recruiter analytics API | Done |
-| 5 Recruiter pipeline | 10 Pipeline pages | T31 Recruiter dashboard | Next |
-| 5 Recruiter pipeline | 10 Pipeline pages | T32 Applicants and candidate pages | Next |
-| 5 Recruiter pipeline | 10 Pipeline pages | T33 Notifications UI | Next |
+| 5 Recruiter pipeline | 9 Pipeline API | T28 to T30 | Done |
+| 5 Recruiter pipeline | 10 Pipeline pages | T31 Recruiter dashboard, T32 Applicants and candidate pages, T33 Notifications UI | Done |
+| 6 Admin and recommendations | 11 API | T34 Admin users and companies API | Next |
+| 6 Admin and recommendations | 11 API | T35 Admin jobs, categories and statistics API | Next |
+| 6 Admin and recommendations | 11 API | T36 Job recommendations API | Next |
 
-## Remaining roadmap
+## Remaining roadmap (the original 50 tasks, unchanged)
 
-- Stage 6, admin and recommendations: T34 admin users and companies API; T35 admin jobs, categories and statistics API; T36 job recommendations API; T37 admin pages; T38 recommendations UI and polish; T39 empty, error and loading states review.
+- Stage 6: T37 admin pages; T38 recommendations UI and polish; T39 empty, error and loading states review.
 - Stage 7, quality: T40 automatic API checks and Postman collection; T41 security review; T42 responsive and accessibility pass.
 - Stage 8, Docker: T43 backend Dockerfile; T44 frontend Dockerfile with Nginx; T45 Docker Compose with PostgreSQL, volume and health checks.
 - Stage 9, delivery: T46 Docker verification and docs; T47 production configuration; T48 deployment; T49 README and screenshots; T50 presentation, LinkedIn and Upwork text.
+
+## Quality and design plan (agreed)
+
+The goal is a premium, modern recruitment product with its own HireHub identity. Every frontend task includes its
+complete visual implementation (Tailwind classes, a CSS file only where truly needed), all states, and mobile.
+
+| Upgrade | Task |
+|---|---|
+| `Icon` component (inline SVG, no new package) and a `DashboardLayout` with a sidebar (drawer on phones), first used by the admin pages | T37 |
+| Dark mode through semantic colour tokens (surface, text, border), the dashboards of all three roles moved to `DashboardLayout`, a richer home page (illustration, live counts from existing endpoints, category grid, featured companies), an optional demo-data script that never runs in production | T38 |
+| Skeleton loaders, toast messages, motion that respects `prefers-reduced-motion`, final review of every empty, error and loading state | T39 |
+| Responsive and accessibility pass, including dark-mode contrast | T42 |
+| Search performance (`pg_trgm` indexes), signed CV links, token version after password change | T41 |
+
+After each frontend batch the developer sends screenshots of 3 or 4 pages for a visual review.
 
 ## Current folder structure
 
@@ -47,21 +63,24 @@ Last updated after: Task 30
         .env.example  package.json
       frontend/
         src/
-          components/ Alert ApplicationCard ApplicationStatusBadge ApplyButton ApplyDialog Avatar Badge Button
-                      ButtonLink CompanyCard CompanyForm CompanyLogo CompanyName CompletenessCard ConfirmDialog
-                      CopyLinkButton CvUploader EducationSection EmptyState ErrorState ExperienceSection Footer
-                      GuestRoute Input JobCard JobFilters JobForm Logo LogoUploader Navbar PageLoader Pagination
-                      PhotoUploader ProfileBasicsForm ProfileSection ProgressBar ProtectedRoute
-                      RecruiterProfileForm SaveJobButton ScrollToTop Select SkillsInput SkillsSection Spinner Textarea
+          components/ Alert ApplicantCard ApplicationCard ApplicationStatusBadge ApplyButton ApplyDialog Avatar
+                      Badge Button ButtonLink CompanyCard CompanyForm CompanyLogo CompanyName CompletenessCard
+                      ConfirmDialog CopyLinkButton CvUploader DailyChart EducationSection EmptyState ErrorState
+                      ExperienceSection Footer GuestRoute Input JobCard JobFilters JobForm Logo LogoUploader Navbar
+                      NoteEditor NotificationBell NotificationItem PageLoader Pagination PhotoUploader PipelineBars
+                      PipelineTrack ProfileBasicsForm ProfileSection ProgressBar ProtectedRoute RecruiterProfileForm
+                      SaveJobButton ScrollToTop Select SkillsInput SkillsSection Spinner StatTile Textarea
           layouts/ MainLayout AuthLayout
-          pages/ Home Jobs JobDetails Companies CompanyDetails SeekerDashboard SeekerProfile SeekerApplications
-                 SeekerApplicationDetails SavedJobs RecruiterJobs RecruiterJobNew RecruiterJobEdit RecruiterCompany
-                 Login Register NotFound DashboardPlaceholder DesignPreview (development only)
-          context/ authContext AuthProvider   hooks/ useAuth usePageTitle useFetch
-          services/ api auth jobs companies recruiter skills seeker applications
+          pages/ Home Jobs JobDetails Companies CompanyDetails Notifications SeekerDashboard SeekerProfile
+                 SeekerApplications SeekerApplicationDetails SavedJobs RecruiterDashboard RecruiterJobs
+                 RecruiterJobNew RecruiterJobEdit RecruiterApplicants RecruiterApplicantDetails RecruiterCompany
+                 Login Register NotFound DashboardPlaceholder (admin only, until T37) DesignPreview (dev only)
+          context/ authContext AuthProvider notificationsContext NotificationsProvider
+          hooks/ useAuth usePageTitle useFetch useNotifications
+          services/ api auth jobs companies recruiter skills seeker applications analytics applicants notifications
           schemas/ auth job company seeker
           utils/ cx buttonClasses tokenStorage roles errors jobLabels format jobStatus formErrors navLinks
-                 dates profileRules applicationStatus
+                 dates profileRules applicationStatus stats pipeline links
           App.jsx  main.jsx  index.css
       docs/ GIT_WORKFLOW.md  VERSIONS.md
       scripts/ recordVersions.js
@@ -76,7 +95,7 @@ Last updated after: Task 30
 - Files are stored on Cloudinary. Uploads stay in memory and the real file type is read from the first bytes.
   Photos: JPG, PNG or WebP up to 2 MB. CVs: PDF up to 5 MB. Uploads have their own stricter rate limit.
 - Cloudinary file addresses are public to anyone who has the link (random names, not private).
-  Signed expiring links are a possible improvement for the security review (Task 41).
+  Signed expiring links are planned for the security review (T41).
 - Zod 4 rule: an object-level check (`refine`, `superRefine`) still runs when a field refine failed, and a
   failed field can still be plain text. Object-level checks must test each value before using it.
 - Recruiters reach "my company" through addresses with no id. Seekers reach their data through addresses with
@@ -87,24 +106,18 @@ Last updated after: Task 30
   experience 10, at least 3 skills 15. Applying needs at least 30%.
 - One application per seeker per job, enforced by a database unique rule. Re-applying after withdrawing
   revives the same row. SELECTED, HIRED and REJECTED applications cannot be withdrawn or re-applied.
-- The hiring pipeline lives in `utils/pipeline.js`: Applied to Shortlisted, Interview, Selected or Not selected;
-  Selected to Hired; Not selected can be reconsidered; Hired and Withdrawn are final.
-- A recruiter reaches only applications of jobs of their own company. A colleague of the same company can work
-  on the same applicants. Anything else is "not found".
-- Every status move is a guarded update (`WHERE status = the status that was read`) plus a notification to the
-  candidate in one transaction. A recruiter's move and a candidate's withdrawal at the same moment: exactly one wins.
-- A withdrawn candidate's email, phone and CV are hidden from recruiters. The recruiter's private note is never in
-  a seeker response. Applications of a REMOVED job are read-only.
-- Notifications belong to their owner (every role has them). Marking read is idempotent. The bell uses a count
-  endpoint that the browser polls (no websockets).
-- Recruiter analytics: UTC days, daily series built in code (limit 50,000 rows), honest rates from current statuses
-  only. No view counts are shown because HireHub does not track views.
-- Jobs: DRAFT to OPEN to CLOSED, and CLOSED back to OPEN. REMOVED is set only by an administrator.
-- Frontend: the address bar holds the list state (search, filters, status tab, page). Forms use React Hook Form
-  with Zod for instant feedback; the server checks everything again and its field errors are attached to the input.
-- Native `<dialog>` windows are used for confirmations and the cover letter.
+- The hiring pipeline lives in `utils/pipeline.js`. Every status move is a guarded update plus a notification in
+  one transaction. A recruiter's move and a candidate's withdrawal at the same moment: exactly one wins.
+- A recruiter reaches only applications of jobs of their own company. A withdrawn candidate's contact details and
+  CV are hidden. The recruiter's private note is never in a seeker response. Applications of a REMOVED job are read-only.
+- Notifications belong to their owner (every role has them). The bell polls the count endpoint about once a
+  minute and when the tab becomes visible (no websockets). Notification links are used only when they are internal paths.
+- Recruiter analytics: UTC days, honest rates from current statuses only, no view counts (HireHub does not track views).
+- The chart library (recharts) is loaded only on the recruiter dashboard (`React.lazy`).
+- Frontend: the address bar holds the list state. Forms use React Hook Form with Zod for instant feedback; the server
+  checks everything again. Native `<dialog>` windows are used for confirmations and the cover letter.
 - The data check scripts create their own users and clean up after themselves. They must never count or touch
-  data you create while using the app.
+  data created while using the app.
 
 ## Database
 
@@ -140,9 +153,9 @@ API_RATE_LIMIT, AUTH_RATE_LIMIT, UPLOAD_RATE_LIMIT. Frontend: VITE_API_URL.
 | GET, POST | `/api/recruiter/jobs` | RECRUITER | list and create my company's jobs |
 | GET, PUT, DELETE | `/api/recruiter/jobs/:id` | RECRUITER | read, edit, delete a job |
 | PATCH | `/api/recruiter/jobs/:id/status` | RECRUITER | publish or close |
-| GET | `/api/recruiter/jobs/:id/applicants` | RECRUITER | applicants of a job (status counts, filters) |
+| GET | `/api/recruiter/jobs/:id/applicants` | RECRUITER | applicants of a job |
 | GET | `/api/recruiter/applications/:id` | RECRUITER | one application with the full candidate profile |
-| PATCH | `/api/recruiter/applications/:id/status` | RECRUITER | move a candidate through the pipeline |
+| PATCH | `/api/recruiter/applications/:id/status` | RECRUITER | move a candidate |
 | PUT | `/api/recruiter/applications/:id/note` | RECRUITER | private note |
 | GET | `/api/recruiter/analytics` | RECRUITER | dashboard numbers (days 1 to 90) |
 | GET | `/api/companies`, `/api/companies/:slug` | public | company list and page |
@@ -155,7 +168,7 @@ API_RATE_LIMIT, AUTH_RATE_LIMIT, UPLOAD_RATE_LIMIT. Frontend: VITE_API_URL.
 | PUT, DELETE | `/api/seeker/education/:id`, `/api/seeker/experience/:id` | SEEKER | edit or delete an entry |
 | PUT | `/api/seeker/skills` | SEEKER | replace my skills |
 | POST, DELETE | `/api/seeker/photo`, `/api/seeker/cv` | SEEKER | upload, replace or remove a file |
-| GET, POST | `/api/applications` | SEEKER | my applications (status counts, filters), apply |
+| GET, POST | `/api/applications` | SEEKER | my applications, apply |
 | GET | `/api/applications/:id`, `/api/applications/by-job/:jobId` | SEEKER | one application, my status on a job |
 | POST | `/api/applications/:id/withdraw` | SEEKER | withdraw an application |
 | GET | `/api/notifications`, `/api/notifications/unread-count` | logged in | my notifications, unread count |
@@ -167,26 +180,26 @@ Development-only: `/api/_check/*` (role and upload test routes), not mounted in 
 
 ## Frontend routes
 
-`/`, `/jobs`, `/jobs/:id`, `/companies`, `/companies/:slug`, `/login`, `/register` (guests only),
-`/seeker`, `/seeker/profile`, `/seeker/applications`, `/seeker/applications/:id`, `/seeker/saved`,
-`/recruiter` (placeholder until Task 31), `/recruiter/company`, `/recruiter/jobs`, `/recruiter/jobs/new`,
-`/recruiter/jobs/:id/edit`, `/admin` (placeholder), `/design` (development only).
+`/`, `/jobs`, `/jobs/:id`, `/companies`, `/companies/:slug`, `/login`, `/register` (guests only), `/notifications`
+(any logged-in role), `/seeker`, `/seeker/profile`, `/seeker/applications`, `/seeker/applications/:id`, `/seeker/saved`,
+`/recruiter`, `/recruiter/company`, `/recruiter/jobs`, `/recruiter/jobs/new`, `/recruiter/jobs/:id/edit`,
+`/recruiter/jobs/:id/applicants`, `/recruiter/applications/:id`, `/admin` (placeholder until T37), `/design` (dev only).
 
 ## npm scripts (backend)
 
-start, dev, db:migrate, db:deploy, db:seed, db:studio, check:foundation, check:database, check:auth,
-check:access, check:account, check:uploads, check:company, check:jobs, check:jobsearch, check:savedjobs,
-check:seekerprofile, check:seekerfiles, check:apply, check:applications, check:applicants,
+start, dev, db:migrate, db:deploy, db:seed, db:studio, check:foundation, check:database (needs no server),
+check:auth, check:access, check:account, check:uploads, check:company, check:jobs, check:jobsearch,
+check:savedjobs, check:seekerprofile, check:seekerfiles, check:apply, check:applications, check:applicants,
 check:notifications, check:analytics
 
 ## Known limits
 
 - An old token keeps working after a password change until it expires (7 days). A token version column
-  could close this in the security review (Task 41).
+  will close this in the security review (T41).
 - The token lives in localStorage, so a script injected into the page could read it.
-- Notifications are never deleted automatically (users can delete them). A retention job could be added later.
-- The recruiter daily chart is grouped in code from at most 50,000 rows. A very large platform would use a
-  database GROUP BY.
+- Notifications are never deleted automatically (users can delete them).
+- Search uses case-insensitive `contains`, which cannot use a normal index. `pg_trgm` indexes are planned (T41).
+- Suspending a recruiter does not hide their jobs. An administrator removes a job through job moderation (T35).
 
 ## Outstanding issues
 
@@ -194,4 +207,4 @@ None.
 
 ## Next three tasks
 
-T31 Recruiter dashboard, T32 Applicants and candidate pages, T33 Notifications UI.
+T34 Admin users and companies API, T35 Admin jobs, categories and statistics API, T36 Job recommendations API.
