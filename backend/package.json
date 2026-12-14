@@ -28,7 +28,8 @@
     "check:applicants": "node src/tests/checkApplicants.js",
     "check:notifications": "node src/tests/checkNotifications.js",
     "check:analytics": "node src/tests/checkRecruiterAnalytics.js",
-    "check:adminusers": "node src/tests/checkAdminUsers.js"
+    "check:adminusers": "node src/tests/checkAdminUsers.js",
+    "check:admincontent": "node src/tests/checkAdminContent.js"
   },
   "keywords": [],
   "author": "",

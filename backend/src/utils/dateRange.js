@@ -37,9 +37,14 @@ function buildDailySeries(dates, from, days) {
   return series;
 }
 
+// The same, for any kind of event: [{ date: "2026-05-17", count: 3 }, ...]
+function buildCountSeries(dates, from, days) {
+  return buildDailySeries(dates, from, days).map((row) => ({ date: row.date, count: row.applications }));
+}
+
 // part / whole rounded to 3 decimals, and 0 when the whole is 0
 function ratio(part, whole) {
   return whole > 0 ? Math.round((part / whole) * 1000) / 1000 : 0;
 }
 
-module.exports = { DAY_MS, startOfUtcDay, dayKey, rangeFor, buildDailySeries, ratio };
+module.exports = { DAY_MS, startOfUtcDay, dayKey, rangeFor, buildDailySeries, buildCountSeries, ratio };
