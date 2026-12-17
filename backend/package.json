@@ -29,7 +29,9 @@
     "check:notifications": "node src/tests/checkNotifications.js",
     "check:analytics": "node src/tests/checkRecruiterAnalytics.js",
     "check:adminusers": "node src/tests/checkAdminUsers.js",
-    "check:admincontent": "node src/tests/checkAdminContent.js"
+    "check:admincontent": "node src/tests/checkAdminContent.js",
+    "check:recommendations": "node src/tests/checkRecommendations.js",
+    "check:clock": "node scripts/checkClock.js"
   },
   "keywords": [],
   "author": "",
