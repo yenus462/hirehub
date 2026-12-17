@@ -1,6 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
 import AuthLayout from "./layouts/AuthLayout";
+import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
 import ScrollToTop from "./components/ScrollToTop";
@@ -22,10 +23,14 @@ import RecruiterJobEdit from "./pages/RecruiterJobEdit";
 import RecruiterApplicants from "./pages/RecruiterApplicants";
 import RecruiterApplicantDetails from "./pages/RecruiterApplicantDetails";
 import RecruiterCompany from "./pages/RecruiterCompany";
+import AdminOverview from "./pages/AdminOverview";
+import AdminUsers from "./pages/AdminUsers";
+import AdminCompanies from "./pages/AdminCompanies";
+import AdminJobs from "./pages/AdminJobs";
+import AdminCategories from "./pages/AdminCategories";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
-import DashboardPlaceholder from "./pages/DashboardPlaceholder";
 import DesignPreview from "./pages/DesignPreview";
 
 const SEEKER = ["SEEKER"];
@@ -42,6 +47,17 @@ function App() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+          </Route>
+        </Route>
+
+        {/* Administrators: a sidebar layout with its own top bar */}
+        <Route element={<ProtectedRoute roles={ADMIN} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/admin" element={<AdminOverview />} />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/companies" element={<AdminCompanies />} />
+            <Route path="/admin/jobs" element={<AdminJobs />} />
+            <Route path="/admin/categories" element={<AdminCategories />} />
           </Route>
         </Route>
 
@@ -76,10 +92,6 @@ function App() {
             <Route path="/recruiter/jobs/:id/edit" element={<RecruiterJobEdit />} />
             <Route path="/recruiter/jobs/:id/applicants" element={<RecruiterApplicants />} />
             <Route path="/recruiter/applications/:id" element={<RecruiterApplicantDetails />} />
-          </Route>
-
-          <Route element={<ProtectedRoute roles={ADMIN} />}>
-            <Route path="/admin" element={<DashboardPlaceholder title="Admin dashboard" />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
