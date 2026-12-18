@@ -14,3 +14,8 @@ export const ROLE_LABEL = {
 export function homeFor(role) {
   return ROLE_HOME[role] || "/";
 }
+
+// Get the home page URL for a user role
+export function getHomeUrl(role) {
+  return homeFor(role);
+}
