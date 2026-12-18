@@ -34,7 +34,8 @@
     "check:clock": "node scripts/checkClock.js",
     "db:demo": "node scripts/demoData.js",
     "check:all": "node scripts/runChecks.js",
-    "docs:postman": "node scripts/buildPostman.js"
+    "docs:postman": "node scripts/buildPostman.js",
+    "check:security": "node src/tests/checkSecurity.js"
   },
   "keywords": [],
   "author": "",
