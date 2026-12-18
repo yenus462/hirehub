@@ -1,10 +1,9 @@
-import PageLoader from "./PageLoader";
 import ErrorState from "./ErrorState";
+import { SkeletonList } from "./Skeleton";
 
-// Shows the loading state, the error state, the empty state, or the content, in that order.
-// Usage: <AsyncList loading error onRetry isEmpty empty={<EmptyState ... />}>{data && (...)}</AsyncList>
+// Shows the loading skeletons, the error state, the empty state, or the content, in that order.
 function AsyncList({ loading, error, onRetry, isEmpty, empty, children }) {
-  if (loading) return <PageLoader text="Loading..." />;
+  if (loading) return <SkeletonList />;
   if (error) return <ErrorState message={error} onRetry={onRetry} />;
   if (isEmpty) return empty;
   return children;
