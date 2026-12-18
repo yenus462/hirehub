@@ -1,30 +1,44 @@
-// Compares your computer's clock with a real server's clock.
-// Cloudinary refuses uploads when the difference is more than 1 hour.
+// Compares your computer's clock with real servers' clocks. Cloudinary refuses uploads when the
+// difference is more than 1 hour. Three servers are asked and the middle answer counts, because a
+// single cached answer can carry an old date.
 // Usage (from the backend folder):  npm run check:clock
+const SOURCES = ["https://www.google.com/generate_204", "https://api.github.com/", "https://api.cloudinary.com/"];
 
-async function main() {
-  const response = await fetch("https://api.cloudinary.com/", { method: "HEAD" });
-  const header = response.headers.get("date");
-  if (!header) {
-    console.log("The server did not send its time. Check your internet connection.");
-    process.exit(1);
+// How many minutes the computer is AHEAD of the server (negative means behind). null if unreachable.
+async function offsetMinutes(url) {
+  try {
+    const response = await fetch(url + "?t=" + Date.now(), { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(8000) });
+    const header = response.headers.get("date");
+    if (!header) return null;
+    const ageSeconds = Number(response.headers.get("age")) || 0; // a cached answer says how old it is
+    return (Date.now() - (new Date(header).getTime() + ageSeconds * 1000)) / 60000;
+  } catch {
+    return null;
   }
-
-  const serverTime = new Date(header);
-  const minutes = Math.round((Date.now() - serverTime.getTime()) / 60000);
-
-  console.log("Your computer says: " + new Date().toISOString());
-  console.log("The server says:    " + serverTime.toISOString());
-  console.log("Difference:         " + minutes + " minutes");
-
-  if (Math.abs(minutes) > 10) {
-    console.log("\nFAIL  Your clock is wrong. Fix it in Settings, Time & language, Date & time, then run this again.");
-    process.exit(1);
-  }
-  console.log("\nPASS  Your clock is correct. Uploads will work.");
 }
 
-main().catch((error) => {
-  console.error("Could not run the check:", error.message);
-  process.exit(1);
-});
+async function main() {
+  const answers = (await Promise.all(SOURCES.map(offsetMinutes))).filter((value) => value !== null).sort((a, b) => a - b);
+
+  if (answers.length === 0) {
+    console.log("FAIL  No server answered. Check your internet connection.");
+    console.log("\nResult: 0 passed, 1 failed");
+    return 1;
+  }
+
+  const middle = answers[Math.floor(answers.length / 2)];
+  console.log("Your computer says: " + new Date().toISOString());
+  console.log("Difference from real servers: about " + Math.round(middle) + " minutes (" + answers.length + " server(s) answered)");
+
+  if (Math.abs(middle) > 10) {
+    console.log("FAIL  Your clock is wrong. Fix it in Settings, Time & language, Date & time (Set time automatically, then Sync now).");
+    console.log("\nResult: 0 passed, 1 failed");
+    return 1;
+  }
+
+  console.log("PASS  Your clock is correct. Uploads will work.");
+  console.log("\nResult: 1 passed, 0 failed");
+  return 0;
+}
+
+main().then((code) => process.exit(code));
