@@ -5,6 +5,7 @@ import Button from "./Button";
 import ButtonLink from "./ButtonLink";
 import Badge from "./Badge";
 import NotificationBell from "./NotificationBell";
+import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "../hooks/useAuth";
 import { homeFor, ROLE_LABEL } from "../utils/roles";
 import { navLinksFor } from "../utils/navLinks";
@@ -38,20 +39,23 @@ function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between px-4 py-3 sm:px-6" aria-label="Main">
+      <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between px-4 py-3 sm:px-6" aria-label="Main">
         <Link to="/" aria-label="HireHub home" onClick={closeMenu}>
           <Logo />
         </Link>
 
-        <button
-          type="button"
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 md:hidden"
-          aria-expanded={open}
-          aria-controls="main-menu"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Close" : "Menu"}
-        </button>
+        <div className="flex items-center gap-1 md:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+            aria-expanded={open}
+            aria-controls="main-menu"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? "Close" : "Menu"}
+          </button>
+        </div>
 
         <div id="main-menu" className={cx("w-full flex-col gap-1 pt-3 md:flex md:w-auto md:flex-row md:items-center md:gap-2 md:pt-0", open ? "flex" : "hidden")}>
           {navLinksFor(user ? user.role : null).map((link) => (
@@ -65,6 +69,10 @@ function Navbar() {
               Dashboard
             </NavLink>
           )}
+
+          <div className="hidden md:block">
+            <ThemeToggle />
+          </div>
 
           {!loading && !user && (
             <>

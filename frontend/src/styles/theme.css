@@ -1,0 +1,64 @@
+/* Dark mode: the slate scale is reversed, so every "text-slate-900" becomes light and every "bg-slate-50" dark. */
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-slate-50: #0b1220;
+  --color-slate-100: #1a2540;
+  --color-slate-200: #2b3a57;
+  --color-slate-300: #475569;
+  --color-slate-400: #64748b;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f8fafc;
+  --color-slate-950: #ffffff;
+}
+
+/* Surfaces and tints that are written as fixed colours */
+.dark .bg-white { background-color: #111c33; }
+.dark .bg-white\/90 { background-color: rgb(11 18 32 / 0.9); }
+.dark .bg-brand-50,
+.dark .bg-brand-50\/40,
+.dark .bg-brand-50\/50 { background-color: rgb(30 58 138 / 0.3); }
+.dark .bg-brand-100 { background-color: rgb(30 58 138 / 0.5); }
+.dark .border-brand-200 { border-color: #1e3a8a; }
+.dark .text-brand-700,
+.dark .text-brand-800 { color: #9db8ff; }
+.dark .bg-emerald-50 { background-color: rgb(6 78 59 / 0.35); }
+.dark .bg-amber-50 { background-color: rgb(120 53 15 / 0.35); }
+.dark .bg-red-50 { background-color: rgb(127 29 29 / 0.35); }
+.dark .text-emerald-700,
+.dark .text-emerald-800 { color: #6ee7b7; }
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-amber-900 { color: #fcd34d; }
+.dark .text-red-600,
+.dark .text-red-700,
+.dark .text-red-800 { color: #fca5a5; }
+
+/* Native windows */
+.dark dialog { background-color: #111c33; color: #f8fafc; }
+.dark dialog::backdrop { background: rgb(0 0 0 / 0.65) !important; }
+
+/* A gentle entrance for the content of every page */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hh-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  main > * { animation: hh-rise 0.28s ease-out both; }
+}
+
+/* People who ask their system for less motion get none */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
