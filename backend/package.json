@@ -31,7 +31,8 @@
     "check:adminusers": "node src/tests/checkAdminUsers.js",
     "check:admincontent": "node src/tests/checkAdminContent.js",
     "check:recommendations": "node src/tests/checkRecommendations.js",
-    "check:clock": "node scripts/checkClock.js"
+    "check:clock": "node scripts/checkClock.js",
+    "db:demo": "node scripts/demoData.js"
   },
   "keywords": [],
   "author": "",
