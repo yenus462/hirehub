@@ -13,6 +13,7 @@ import CompanyDetails from "./pages/CompanyDetails";
 import Notifications from "./pages/Notifications";
 import SeekerDashboard from "./pages/SeekerDashboard";
 import SeekerProfile from "./pages/SeekerProfile";
+import SeekerRecommendations from "./pages/SeekerRecommendations";
 import SeekerApplications from "./pages/SeekerApplications";
 import SeekerApplicationDetails from "./pages/SeekerApplicationDetails";
 import SavedJobs from "./pages/SavedJobs";
@@ -42,7 +43,6 @@ function App() {
     <>
       <ScrollToTop />
       <Routes>
-        {/* Login and register: logged-out visitors only, in the split-screen layout */}
         <Route element={<GuestRoute />}>
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<Login />} />
@@ -50,7 +50,7 @@ function App() {
           </Route>
         </Route>
 
-        {/* Administrators: a sidebar layout with its own top bar */}
+        {/* Every dashboard uses the sidebar layout */}
         <Route element={<ProtectedRoute roles={ADMIN} />}>
           <Route element={<DashboardLayout />}>
             <Route path="/admin" element={<AdminOverview />} />
@@ -61,30 +61,19 @@ function App() {
           </Route>
         </Route>
 
-        <Route element={<MainLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/jobs" element={<Jobs />} />
-          <Route path="/jobs/:id" element={<JobDetails />} />
-          <Route path="/companies" element={<Companies />} />
-          <Route path="/companies/:slug" element={<CompanyDetails />} />
-
-          {/* Development-only page. It does not exist in a production build. */}
-          {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
-
-          {/* Any logged-in person, whatever their role */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/notifications" element={<Notifications />} />
-          </Route>
-
-          <Route element={<ProtectedRoute roles={SEEKER} />}>
+        <Route element={<ProtectedRoute roles={SEEKER} />}>
+          <Route element={<DashboardLayout />}>
             <Route path="/seeker" element={<SeekerDashboard />} />
+            <Route path="/seeker/recommendations" element={<SeekerRecommendations />} />
             <Route path="/seeker/profile" element={<SeekerProfile />} />
             <Route path="/seeker/applications" element={<SeekerApplications />} />
             <Route path="/seeker/applications/:id" element={<SeekerApplicationDetails />} />
             <Route path="/seeker/saved" element={<SavedJobs />} />
           </Route>
+        </Route>
 
-          <Route element={<ProtectedRoute roles={RECRUITER} />}>
+        <Route element={<ProtectedRoute roles={RECRUITER} />}>
+          <Route element={<DashboardLayout />}>
             <Route path="/recruiter" element={<RecruiterDashboard />} />
             <Route path="/recruiter/company" element={<RecruiterCompany />} />
             <Route path="/recruiter/jobs" element={<RecruiterJobs />} />
@@ -92,6 +81,20 @@ function App() {
             <Route path="/recruiter/jobs/:id/edit" element={<RecruiterJobEdit />} />
             <Route path="/recruiter/jobs/:id/applicants" element={<RecruiterApplicants />} />
             <Route path="/recruiter/applications/:id" element={<RecruiterApplicantDetails />} />
+          </Route>
+        </Route>
+
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/:id" element={<JobDetails />} />
+          <Route path="/companies" element={<Companies />} />
+          <Route path="/companies/:slug" element={<CompanyDetails />} />
+
+          {import.meta.env.DEV && <Route path="/design" element={<DesignPreview />} />}
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/notifications" element={<Notifications />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
