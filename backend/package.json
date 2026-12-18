@@ -32,7 +32,9 @@
     "check:admincontent": "node src/tests/checkAdminContent.js",
     "check:recommendations": "node src/tests/checkRecommendations.js",
     "check:clock": "node scripts/checkClock.js",
-    "db:demo": "node scripts/demoData.js"
+    "db:demo": "node scripts/demoData.js",
+    "check:all": "node scripts/runChecks.js",
+    "docs:postman": "node scripts/buildPostman.js"
   },
   "keywords": [],
   "author": "",
