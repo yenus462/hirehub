@@ -2,6 +2,7 @@ const bcrypt = require("bcrypt");
 const prisma = require("../config/prisma");
 const AppError = require("../utils/AppError");
 const { publicUserSelect } = require("../utils/publicUser");
+const { signToken } = require("../utils/token");
 
 const SALT_ROUNDS = 10;
 
@@ -9,6 +10,7 @@ async function updateName(userId, name) {
   return prisma.user.update({ where: { id: userId }, data: { name }, select: publicUserSelect });
 }
 
+// Changes the password and ends every older session. Returns a fresh token for the person who changed it.
 async function changePassword(userId, currentPassword, newPassword) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
 
@@ -19,10 +21,13 @@ async function changePassword(userId, currentPassword, newPassword) {
     throw new AppError("The new password must be different from the current one.", 400);
   }
 
-  await prisma.user.update({
+  const updated = await prisma.user.update({
     where: { id: userId },
-    data: { passwordHash: await bcrypt.hash(newPassword, SALT_ROUNDS) },
+    data: { passwordHash: await bcrypt.hash(newPassword, SALT_ROUNDS), tokenVersion: { increment: 1 } },
+    select: { id: true, role: true, tokenVersion: true },
   });
+
+  return signToken(updated);
 }
 
 // Admin: suspend or reactivate another person's account
