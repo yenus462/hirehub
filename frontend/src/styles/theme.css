@@ -3,19 +3,43 @@
   color-scheme: light;
 }
 
+/* A clear ring for keyboard users, in both themes */
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+/* Jumping to a heading must not hide it under the sticky top bar */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/* On phones, fields at 16 px stop iPhones from zooming in when you tap them */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 .dark {
   color-scheme: dark;
   --color-slate-50: #0b1220;
   --color-slate-100: #1a2540;
   --color-slate-200: #2b3a57;
   --color-slate-300: #475569;
-  --color-slate-400: #64748b;
+  --color-slate-400: #8393ab;
   --color-slate-500: #94a3b8;
   --color-slate-600: #cbd5e1;
   --color-slate-700: #e2e8f0;
   --color-slate-800: #f1f5f9;
   --color-slate-900: #f8fafc;
   --color-slate-950: #ffffff;
+}
+
+.dark :focus-visible {
+  outline-color: #9db8ff;
 }
 
 /* Surfaces and tints that are written as fixed colours */
