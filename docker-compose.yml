@@ -1,0 +1,91 @@
+# Starts the whole platform:  docker compose up -d --build
+# Stop it:                    docker compose down      (your data stays in the volume)
+name: hirehub
+
+# One shared database address. "db" is the service name, so containers reach each other by name.
+x-database-url: &database-url postgresql://hirehub:${POSTGRES_PASSWORD:?Run node scripts/setupDockerEnv.js first}@db:5432/hirehub?schema=public
+
+services:
+  # ---------- PostgreSQL, with its data in a named volume ----------
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hirehub
+      POSTGRES_USER: hirehub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - hirehub-db:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432" # only your own computer can reach it
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hirehub -d hirehub"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # ---------- Runs the database migrations once, then exits ----------
+  migrate:
+    build: ./backend
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------- The API ----------
+  backend:
+    build: ./backend
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      DATABASE_URL: *database-url
+      JWT_SECRET: ${JWT_SECRET:?Run node scripts/setupDockerEnv.js first}
+      JWT_EXPIRES_IN: 7d
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # ---------- The website ----------
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api}
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # ---------- Creates the categories, skills and demo accounts. Only runs when you ask for it. ----------
+  seed:
+    build: ./backend
+    profiles: ["tools"]
+    command: ["node", "prisma/seed.js"]
+    environment:
+      DATABASE_URL: *database-url
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  hirehub-db:
