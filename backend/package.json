@@ -35,7 +35,9 @@
     "db:demo": "node scripts/demoData.js",
     "check:all": "node scripts/runChecks.js",
     "docs:postman": "node scripts/buildPostman.js",
-    "check:security": "node src/tests/checkSecurity.js"
+    "check:security": "node src/tests/checkSecurity.js",
+    "db:seed:prod": "node prisma/seedProduction.js",
+    "smoke": "node scripts/smoke.js"
   },
   "keywords": [],
   "author": "",
