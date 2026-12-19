@@ -1,6 +1,8 @@
 # Starts the whole platform:  docker compose up -d --build
 # Stop it:                    docker compose down      (your data stays in the volume)
-name: hirehub
+#
+# There is no fixed project name on purpose. Docker names the project after the FOLDER, so a copy of this
+# repository in another folder gets its own volume, network and containers and can never touch this database.
 
 # One shared database address. "db" is the service name, so containers reach each other by name.
 x-database-url: &database-url postgresql://hirehub:${POSTGRES_PASSWORD:?Run node scripts/setupDockerEnv.js first}@db:5432/hirehub?schema=public
@@ -25,20 +27,10 @@ services:
       retries: 12
       start_period: 10s
 
-  # ---------- Runs the database migrations once, then exits ----------
-  migrate:
-    build: ./backend
-    command: ["npx", "prisma", "migrate", "deploy"]
-    environment:
-      DATABASE_URL: *database-url
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: "no"
-
-  # ---------- The API ----------
+  # ---------- The API. This is the only service that BUILDS the backend image. ----------
   backend:
     build: ./backend
+    image: hirehub-backend
     init: true
     restart: unless-stopped
     environment:
@@ -59,12 +51,25 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # ---------- Runs the database migrations once, then exits. Reuses the backend image (no second build). ----------
+  migrate:
+    image: hirehub-backend
+    pull_policy: never
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
   # ---------- The website ----------
   frontend:
     build:
       context: ./frontend
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api}
+    image: hirehub-frontend
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -74,7 +79,8 @@ services:
 
   # ---------- Creates the categories, skills and demo accounts. Only runs when you ask for it. ----------
   seed:
-    build: ./backend
+    image: hirehub-backend
+    pull_policy: never
     profiles: ["tools"]
     command: ["node", "prisma/seed.js"]
     environment:
