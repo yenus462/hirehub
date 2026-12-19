@@ -1,0 +1,12 @@
+# Used ONLY to verify the containers. It starts the API in development mode with high rate limits,
+# so the check scripts (which use the development test routes) can run against it.
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --build backend
+# Go back to the normal production-mode API afterwards:
+#   docker compose up -d backend
+services:
+  backend:
+    environment:
+      NODE_ENV: development
+      API_RATE_LIMIT: "50000"
+      AUTH_RATE_LIMIT: "1000"
+      UPLOAD_RATE_LIMIT: "1000"
