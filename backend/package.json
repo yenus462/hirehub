@@ -37,7 +37,8 @@
     "docs:postman": "node scripts/buildPostman.js",
     "check:security": "node src/tests/checkSecurity.js",
     "db:seed:prod": "node prisma/seedProduction.js",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "db:seed:remote": "node scripts/seedRemote.js"
   },
   "keywords": [],
   "author": "",
