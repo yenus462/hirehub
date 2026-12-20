@@ -1,68 +1,55 @@
 # HireHub Dockerization notes
 
-Everything needed to containerize HireHub. Real values (passwords, secrets, tokens) are never written here.
+Everything about running HireHub in containers. Real values (passwords, secrets, tokens) are never written here.
 
-Last updated after: Task 42 (Stage 8 results are recorded after Task 45)
+Last updated after: Task 48. The step-by-step guide for users is `docs/DOCKER.md`.
 
-## A. Services
+## Services (docker-compose.yml)
 
-`backend/` (Express API), `frontend/` (React and Vite, served as static files), PostgreSQL from an official image. Files live on
-Cloudinary (no upload volume). Search, recommendations and statistics run in PostgreSQL and the backend. Notifications are polled
-by the browser (no broker).
+| Service | Image | Notes |
+|---|---|---|
+| db | postgres:17-alpine | named volume, `pg_isready` health check, published on 127.0.0.1:5433 only |
+| backend | built from `backend/Dockerfile`, tagged `hirehub-backend` | production mode, user `node`, health check on `/api/health` |
+| migrate | `hirehub-backend` (no second build) | `prisma migrate deploy`, runs once, `restart: "no"` |
+| frontend | built from `frontend/Dockerfile`, tagged `hirehub-frontend` | Nginx (unprivileged, user `nginx`, port 8080), health check on `/healthz` |
+| seed | `hirehub-backend`, profile `tools` | only runs when asked |
 
-## B. Versions
+Start order: db healthy, then migrate completed, then backend healthy, then frontend.
 
-Run `node scripts/recordVersions.js` and read `docs/VERSIONS.md`. Node 24 and PostgreSQL 17 are used locally.
+## Images
 
-## C. Environment variables
+- Backend: multi-stage, `node:24-bookworm-slim` plus OpenSSL (Prisma needs it), `npm ci --omit=dev`, Prisma client generated
+  at build time, secrets never baked in. `.dockerignore` leaves out `.env`, tests, scripts and `node_modules`.
+- Frontend: Node builds the site, Nginx serves `dist`. `VITE_API_URL` is a build argument. The Content-Security-Policy API
+  address is written into `nginx.conf` during the build from the same argument. `try_files $uri /index.html` for the single-page
+  app; `/assets/` cached for a year; `index.html` never cached. Do not exclude `nginx.conf` in `.dockerignore`.
 
-Backend (never exposed to the browser): NODE_ENV, PORT, CLIENT_URL (must equal the public frontend address), DATABASE_URL
-(host is the database service name), JWT_SECRET (required, 32+ characters), JWT_EXPIRES_IN, ADMIN_PASSWORD (seed only),
-CLOUDINARY_CLOUD_NAME / API_KEY / API_SECRET (optional, uploads answer 503 without them), API_RATE_LIMIT, AUTH_RATE_LIMIT,
-UPLOAD_RATE_LIMIT (leave unset in production).
-Frontend (public, baked into the build): VITE_API_URL, a Docker build argument.
+## Environment
 
-## D. Database
+Root `.env` (created by `node scripts/setupDockerEnv.js`, ignored by Git): POSTGRES_PASSWORD, JWT_SECRET, ADMIN_PASSWORD,
+CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, CLIENT_URL, VITE_API_URL. `ADMIN_PASSWORD` is not copied on
+a fresh clone and must be added by hand.
 
-- Migrations in `backend/prisma/migrations` (`init`, `security_and_search`). Containers and servers use `prisma migrate deploy`.
-- `security_and_search` runs `CREATE EXTENSION pg_trgm`. It is a trusted extension in PostgreSQL 13+, and the official image and
-  Neon both allow it.
-- A new database MUST be seeded (`node prisma/seed.js`), or the job form has no categories. `npm run db:demo` is development only
-  and refuses to run when NODE_ENV is production.
-- Persistence: a named volume on PostgreSQL's data folder. The backend starts after the database is healthy (`pg_isready`).
-- Correctness rules live in the database, so several backend containers stay correct. Statistics use UTC in code.
+## Lessons recorded
 
-## E. Communication
+- PostgreSQL reads `POSTGRES_PASSWORD` only when it creates a volume. A different password with an old volume gives `P1000`.
+- A fixed `name:` in the Compose file made a clone in another folder share the volume. The project is now named by the folder.
+- `docker compose down -v` deletes the volume of that project. Check `docker volume ls` first.
+- `docker compose config` prints secrets. Never paste its output.
+- Building the same image for several services multiplies export time. Build once and reuse the tag.
+- The container clock must be correct for Cloudinary. The Docker Desktop disk can make the first build very slow.
+- The check suite needs development mode and high limits, so it runs through `docker-compose.test.yml` and
+  `node scripts/checkDocker.js`, then the production-mode API is restored.
 
-Frontend 5173 (dev), backend 5000, PostgreSQL 5432 (publish on another host port such as 5433 if the host runs PostgreSQL).
-The browser calls the API at `VITE_API_URL`. The backend allows only `CLIENT_URL` through CORS. The backend reaches PostgreSQL by
-service name and Cloudinary over the internet (outbound HTTPS). **The container clock must be correct** (Cloudinary refuses
-requests more than 1 hour off). Logos and photos load in the browser from `https://res.cloudinary.com`, so a proxy
-Content-Security-Policy must allow that host in `img-src`. Authentication is stateless.
+## Production configuration
 
-## F. Commands
+`NODE_ENV=production` removes `/api/_check/*`, and the server refuses to start without `CLIENT_URL` or with an example
+`JWT_SECRET`. Production seed: `npm run db:seed:prod` (inside the image: `node prisma/seedProduction.js`). Deployed on Neon, Render
+and Vercel (`frontend/vercel.json` carries the rewrite and the Content-Security-Policy).
 
-Install `npm install`; start `npm start` (backend) and `npm run dev` (frontend); build `npm run build`; Prisma client
-`npx prisma generate`; migrations `npm run db:deploy`; seed `npm run db:seed`; checks `npm run check:<name>` or
-`npm run check:all` (the server must run, except `check:database` and `check:clock`).
+## Checklist
 
-## G. Backend container notes
-
-- Uploads stay in memory, so the container disk is never written to. Limits: 10 KB JSON (64 KB for recruiter, seeker and
-  application routes), 2 MB images, 5 MB PDFs. A proxy in front of the API needs `client_max_body_size` of at least 6 MB.
-- Generate the Prisma client during the image build (validators read the enums at startup).
-
-## H. Frontend container notes
-
-- Static files from `npm run build`. The final image needs only Nginx.
-- Single-page app: unknown paths must go to `index.html` (`try_files $uri /index.html`).
-- The chart library and the dashboards are separate JavaScript files loaded on demand (plain static files).
-- Dark mode is a class on `<html>` and a localStorage value. `axe-core` is a devDependency and is not in the production build.
-- `/design` and the accessibility auditor exist only in development.
-
-## I. Docker checklist
-
-- [x] PORT and CLIENT_URL from the environment; VITE_API_URL at build time; health endpoints; graceful shutdown on SIGTERM
-- [x] `.env.example` committed, real `.env` ignored; database host only from DATABASE_URL; stateless authentication
-- [x] Development-only routes and the demo script switch off in production; files never touch the container disk
-- [ ] Production start without dev tools, `.dockerignore` files, non-root users, Nginx fallback (Tasks 43 to 45)
+- [x] Non-root users, health checks, `.dockerignore` files, SPA fallback, no secrets in images
+- [x] Compose with a named volume, ordered start-up, migration job, optional seed job
+- [x] Verified with the full check suite against the containers
+- [x] Production seed, Content-Security-Policy, deployed

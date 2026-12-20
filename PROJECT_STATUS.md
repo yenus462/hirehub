@@ -1,6 +1,6 @@
 # HireHub project status
 
-Last updated after: Task 42
+Last updated after: Task 48
 
 ## Progress
 
@@ -11,83 +11,63 @@ Last updated after: Task 42
 | 3 Companies and jobs | T13 to T21 | Done |
 | 4 Seekers and applications | T22 to T27 | Done |
 | 5 Recruiter pipeline | T28 to T33 | Done |
-| 6 Admin and recommendations | T34 to T39 (admin API, recommendations API, admin pages, dark mode, home page, toasts, skeletons) | Done |
-| 7 Quality | T40 check runner and Postman, T41 security review and search indexes, T42 accessibility pass | Done (accessibility fixes continue when the auditor report arrives) |
-| 8 Docker | T43 backend image, T44 frontend image with Nginx, T45 Docker Compose | Next |
-
-## Remaining roadmap (the original 50 tasks, unchanged)
-
-- Stage 9, delivery: T46 Docker verification and docs; T47 production configuration; T48 deployment (Neon, Render, Vercel); T49 README and screenshots; T50 presentation, LinkedIn and Upwork text.
+| 6 Admin and recommendations | T34 to T39 | Done |
+| 7 Quality | T40 check runner and Postman, T41 security review, T42 accessibility pass | Done (accessibility fixes continue when the auditor report arrives) |
+| 8 Docker | T43 backend image, T44 frontend image with Nginx, T45 Docker Compose | Done |
+| 9 Delivery | T46 Docker verification and docs, T47 production configuration, T48 deployment | Done |
+| 9 Delivery | T49 README and screenshots, T50 presentation, LinkedIn and Upwork text | Next |
 
 ## Architectural decisions
 
-- Backend layers: routes, validation (Zod), controllers, services, Prisma. One error shape: `{ "error": { "message", "details?" } }`.
-- Authentication is a stateless HS256 JWT. The database decides who a user is on every request. A password change raises
-  `User.tokenVersion`, which ends every older token (tokens carry it as `tv`; a missing `tv` counts as 0). Suspension answers
-  403 before the version is compared.
-- Files live on Cloudinary. Uploads stay in memory and the real type is read from the first bytes. Cloudinary rejects a
-  request when the computer clock is more than 1 hour off (`npm run check:clock`). CV and photo addresses are public to anyone
-  with the link (random 96-bit names). Signed links are a possible later upgrade.
-- Owners are part of every query, so someone else's record is "not found". Correctness lives in the database: unique rules,
-  row locks and guarded updates.
-- Hiring pipeline in `utils/pipeline.js`. Notifications belong to their owner and are polled about once a minute.
-- Admin: one guard for `/api/admin`. Removing a job needs a reason and notifies the recruiters. Recommendations are explainable
-  (skills 55, type 15, place 15 or remote 10, salary 10, fresh 5, minimum 15).
-- Search: PostgreSQL `pg_trgm` GIN indexes on Job title, description and location, Company name, Skill name, User name and email.
-- Frontend: sidebar `DashboardLayout` for all three roles. Dark mode is a `dark` class on `<html>` plus a reversed slate scale in
-  `styles/theme.css`. The address bar holds list state. Toasts, skeleton loaders, an error boundary and an offline banner exist.
-  A route announcer tells screen readers the page title. `axe-core` (dev only) audits pages in development.
-- Check scripts create their own data and clean up. They never depend on data edited while using the app.
-- `npm run check:all` runs every check. `npm run docs:postman` writes `docs/postman/HireHub.postman_collection.json`.
-- `docs/SECURITY.md` is the written security review. `npm run db:demo` adds sample data in development only.
+- Backend layers: routes, validation (Zod), controllers, services, Prisma. One error shape `{ "error": { "message", "details?" } }`.
+- Authentication: stateless HS256 JWT. The database decides who a user is on every request. A password change raises
+  `User.tokenVersion`, ending every older token. Suspension answers 403 before the version is compared.
+- Files on Cloudinary. Uploads stay in memory, real type read from the first bytes. Cloudinary refuses requests when the
+  computer clock is more than 1 hour off (`npm run check:clock`). File addresses are public to anyone with the link.
+- Correctness lives in the database: unique rules, row locks, guarded updates. Owners are part of every query.
+- Search: PostgreSQL `pg_trgm` GIN indexes. Recommendations are explainable (skills 55, type 15, place 15 or remote 10, salary 10, fresh 5).
+- Frontend: sidebar dashboards for all roles, dark mode (class on `<html>` and a reversed slate scale), toasts, skeleton loaders,
+  error boundary, offline banner, route announcer, development-only axe-core auditor.
+- Check scripts create their own data and clean up. `npm run check:all` runs all of them (22 scripts, over 1,100 assertions).
+  `node scripts/checkDocker.js` runs them against the containers. `npm run smoke -- <api> <site>` tests a live deployment.
+- Docker: multi-stage images, non-root users, health checks, the backend image is built once and reused by `migrate` and `seed`.
+  The compose project has no fixed name, so each folder gets its own volume (a copy in another folder can never reuse this
+  database and its password). Only one copy can run at a time (fixed ports).
+- Production: the server refuses a missing `CLIENT_URL` or an example `JWT_SECRET`. `prisma/seedProduction.js` creates only the
+  admin, categories and skills. Nginx and Vercel send a Content-Security-Policy that allows only own scripts, Cloudinary images
+  and the own API (the API address is written into `nginx.conf` at build time from `VITE_API_URL`).
+- Deployment: Neon (PostgreSQL), Render (API), Vercel (website), Cloudinary (files). Free tiers sleep, so the first request after a
+  quiet period is slow.
 
 ## Database
 
-PostgreSQL `hirehub`, 14 tables. Migrations: `init`, then `security_and_search` (token version and the trigram indexes, with
-`CREATE EXTENSION pg_trgm`). Seed: 3 users, 11 categories, 30 skills, 1 company, 5 jobs.
+PostgreSQL `hirehub`, 14 tables. Migrations: `init`, `security_and_search`. Local seed: 3 users, 11 categories, 30 skills,
+1 company, 5 jobs. Production seed: admin, categories, skills only.
 
-## Demo accounts (local only)
+## Demo accounts (local and Docker seed only; production has none)
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | admin@hirehub.com | the ADMIN_PASSWORD in backend/.env |
+| Admin | admin@hirehub.com | the ADMIN_PASSWORD you chose |
 | Recruiter | recruiter@example.com | Recruiter1234 |
 | Seeker | seeker@example.com | Seeker1234 |
-| Demo data (db:demo) | demo.recruiter1..4@example.com, demo.seeker1..6@example.com | Demo1234 |
 
 ## Environment variables
 
-Backend: NODE_ENV, PORT, CLIENT_URL, DATABASE_URL, JWT_SECRET (required, 32+ characters), JWT_EXPIRES_IN, ADMIN_PASSWORD,
-CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET (optional), API_RATE_LIMIT, AUTH_RATE_LIMIT,
-UPLOAD_RATE_LIMIT. Frontend: VITE_API_URL.
-
-## API (summary)
-
-- Public: health, categories, skills, jobs (list, details, related), companies (list, by slug).
-- Any role: register, login, me (get, patch), change password (returns a new token), notifications.
-- Seeker: profile, education, experience, skills, photo, CV, applications, saved jobs, recommendations.
-- Recruiter: profile, company, logo, jobs, applicants, status moves, private note, analytics.
-- Admin: users, companies, jobs (remove with reason, restore), categories, statistics.
-- Development only: `/api/_check/*`.
-
-## Frontend routes
-
-Public: `/`, `/jobs`, `/jobs/:id`, `/companies`, `/companies/:slug`. Guests: `/login`, `/register`. Any role: `/notifications`.
-Seeker: `/seeker`, `/seeker/recommendations`, `/seeker/profile`, `/seeker/applications`, `/seeker/applications/:id`, `/seeker/saved`.
-Recruiter: `/recruiter`, `/recruiter/company`, `/recruiter/jobs`, `/recruiter/jobs/new`, `/recruiter/jobs/:id/edit`,
-`/recruiter/jobs/:id/applicants`, `/recruiter/applications/:id`. Admin: `/admin`, `/admin/users`, `/admin/companies`,
-`/admin/jobs`, `/admin/categories`. Development only: `/design`.
+Backend: NODE_ENV, PORT, CLIENT_URL (required in production), DATABASE_URL, JWT_SECRET (required), JWT_EXPIRES_IN, ADMIN_PASSWORD
+(seed only), CLOUDINARY_CLOUD_NAME / API_KEY / API_SECRET (optional), API_RATE_LIMIT, AUTH_RATE_LIMIT, UPLOAD_RATE_LIMIT.
+Frontend: VITE_API_URL (build time). Docker root `.env`: POSTGRES_PASSWORD, JWT_SECRET, ADMIN_PASSWORD, CLOUDINARY_*, CLIENT_URL, VITE_API_URL.
 
 ## Known limits
 
-- The token lives in localStorage. Rate limits are kept in server memory. Notifications are never deleted automatically.
-- No email: no password reset by email and no email verification.
+- Token in localStorage; CV and photo addresses public to anyone with the link; rate limits kept in server memory;
+  notifications never deleted automatically; no email (no password reset by email, no email verification).
 - Suspending a recruiter does not hide their jobs (an administrator removes jobs through moderation).
 
 ## Outstanding issues
 
-Accessibility fixes from the auditor report (waiting for the developer's console output).
+Accessibility fixes from the auditor report (waiting for the console output).
 
-## Next three tasks
+## Next
 
-T43 Backend Dockerfile, T44 Frontend Dockerfile with Nginx, T45 Docker Compose with PostgreSQL, volume and health checks.
+T49 README and screenshots, T50 presentation, LinkedIn and Upwork text.
