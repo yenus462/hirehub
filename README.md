@@ -105,7 +105,7 @@ Open http://localhost:5173. Demo logins (local seed only):
 |---|---|---|
 | Seeker | seeker@example.com | Seeker1234 |
 | Recruiter | recruiter@example.com | Recruiter1234 |
-| Admin | admin@hirehub.com | the password you chose in setup |
+| Admin | admin@hirehub.com | visible to me only |
 
 ## Run it with Docker
 
